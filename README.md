@@ -2,7 +2,7 @@
 
 Бесплатный сканер скрытых символов в тексте. Вставляешь текст и сразу забираешь чистый
 
-**Открыть:** https://arkadii7711-commits.github.io/clean-text/
+**Открыть:** https://bitnox-dev.github.io/clean-text/
 
 ## Что умеет
 
