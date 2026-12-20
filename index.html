@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Чистый текст</title>
+<meta name="claude:search" content="Офлайн-инструмент для диагностики и очистки текста от скрытых символов Юникода: меток нулевой ширины, BiDi-символов, невидимых тегов, нестандартных пробелов и подмены букв латиницей. Вставляешь текст и сразу получаешь чистую версию, режим «Рентген текста» с цветными метками и подробный отчёт по аномалиям. Тёмный минималистичный интерфейс с пресетами очистки, похож на санитайзер текста или детектор невидимых водяных знаков.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0f1113">
+<meta name="description" content="Бесплатный офлайн-сканер скрытых символов: невидимые метки, хитрые пробелы, теги Юникода и подмена букв. Текст не покидает ваш браузер.">
+<meta property="og:title" content="Чистый текст: рентген скрытых символов">
+<meta property="og:description" content="Вставьте текст и сразу заберите чистый. Находит невидимые метки, хитрые пробелы, теги Юникода и подмену букв. Всё работает в браузере, без сервера.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171a1e'/%3E%3Cpath d='M9 12V10a1.5 1.5 0 0 1 1.5-1.5H12M20 8.5h1.5A1.5 1.5 0 0 1 23 10v2M23 20v2a1.5 1.5 0 0 1-1.5 1.5H20M12 23.5h-1.5A1.5 1.5 0 0 1 9 22v-2M11.5 16h9' fill='none' stroke='%238ab4ff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+/* Тема до первой отрисовки, чтобы не мигало. При открытии файла с компьютера (file://)
+   и на GitHub Pages дополнительно запрещаем любые сетевые соединения политикой безопасности. */
+(function () {
+  try {
+    var m = localStorage.getItem('ct-mode');
+    if (m === 'light' || m === 'dark') document.documentElement.setAttribute('data-mode', m);
+  } catch (e) { /* хранилище недоступно: остаётся тёмная тема */ }
+  if (location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname)) {
+    var c = document.createElement('meta');
+    c.httpEquiv = 'Content-Security-Policy';
+    c.content = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+    document.head.appendChild(c);
+  }
+})();
+</script>
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --r:14px;--r2:10px;--safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+  --bg:#0f1113;--bg2:#131619;--card:#171a1e;--card2:#1c2025;--field:#121518;--bar:rgba(17,19,22,.9);
+  --line:#262b31;--line2:#343b43;
+  --text:#eceff2;--text2:#b9c1ca;--muted:#838e9a;
+  --accent:#8ab4ff;--accent2:#b8d1ff;--accent-bg:rgba(138,180,255,.12);--accent-ink:#0b1424;
+  --ok:#5fd4a8;--ok-bg:rgba(95,212,168,.12);--warn:#f2b45a;--warn-bg:rgba(242,180,90,.12);--bad:#ff7d7d;--bad-bg:rgba(255,125,125,.12);
+  --c-inv:#ff7b98;--c-inv-bg:rgba(255,123,152,.14);--c-inv-ln:rgba(255,123,152,.45);
+  --c-bidi:#ffa45c;--c-bidi-bg:rgba(255,164,92,.14);--c-bidi-ln:rgba(255,164,92,.45);
+  --c-ctrl:#c3a6ff;--c-ctrl-bg:rgba(195,166,255,.14);--c-ctrl-ln:rgba(195,166,255,.45);
+  --c-tag:#ffd95e;--c-tag-bg:rgba(255,217,94,.13);--c-tag-ln:rgba(255,217,94,.45);
+  --c-sp:#6cc4ff;--c-sp-bg:rgba(108,196,255,.13);--c-sp-ln:rgba(108,196,255,.45);
+  --c-hg:#63dc8a;--c-hg-bg:rgba(99,220,138,.15);--c-hg-ln:rgba(99,220,138,.55);
+  --c-tp:#8f9aa6;
+  --shadow:0 10px 30px rgba(0,0,0,.28);
+}
+:root[data-mode="light"]{
+  color-scheme:light;
+  --bg:#f2f3f5;--bg2:#e9ebee;--card:#fff;--card2:#f6f7f9;--field:#fcfcfd;--bar:rgba(242,243,245,.92);
+  --line:#e0e3e7;--line2:#ccd2d9;
+  --text:#121518;--text2:#3b434c;--muted:#66707b;
+  --accent:#1f62d0;--accent2:#174ea8;--accent-bg:rgba(31,98,208,.09);--accent-ink:#fff;
+  --ok:#0c8a5c;--ok-bg:rgba(12,138,92,.1);--warn:#a36000;--warn-bg:rgba(163,96,0,.1);--bad:#c92e2e;--bad-bg:rgba(201,46,46,.09);
+  --c-inv:#c8245a;--c-inv-bg:rgba(200,36,90,.09);--c-inv-ln:rgba(200,36,90,.4);
+  --c-bidi:#c2410c;--c-bidi-bg:rgba(194,65,12,.09);--c-bidi-ln:rgba(194,65,12,.4);
+  --c-ctrl:#6d3fd6;--c-ctrl-bg:rgba(109,63,214,.09);--c-ctrl-ln:rgba(109,63,214,.4);
+  --c-tag:#8a6300;--c-tag-bg:rgba(230,170,0,.16);--c-tag-ln:rgba(160,115,0,.45);
+  --c-sp:#1565b8;--c-sp-bg:rgba(21,101,184,.09);--c-sp-ln:rgba(21,101,184,.4);
+  --c-hg:#1f7a3a;--c-hg-bg:rgba(31,122,58,.11);--c-hg-ln:rgba(31,122,58,.5);
+  --c-tp:#66707b;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.8 4.7 4.7 1.8-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8z"/><path d="M18 14l.8 2.2 2.2.8-2.2.8L18 20l-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 14.5l3-3 3 3"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<style>
+.wrap{max-width:1480px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 28px max(14px,env(safe-area-inset-left,0px))}
+@media(min-width:700px){.wrap{padding-left:24px;padding-right:24px}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-bg);color:var(--accent);flex:none}
+.logo svg{width:21px;height:21px}
+h1{margin:0;font-size:19px;line-height:1.2;font-weight:680;letter-spacing:-.01em}
+.sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+.top-r{display:flex;align-items:center;gap:8px;flex:none}
+.offline{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12.5px;font-weight:600;white-space:nowrap}
+.offline svg{width:15px;height:15px}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--text2)}
+.ib:hover{color:var(--text);border-color:var(--line2)}
+:root[data-mode="light"] .ib .i-sun,:root:not([data-mode="light"]) .ib .i-moon{display:none}
+@media(max-width:560px){.offline span{display:none}.offline{padding:0 10px;height:44px;border-radius:12px}.sub{display:none}h1{font-size:18px}}
+</style>
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <div class="logo"><svg class="i"><use href="#i-scan"/></svg></div>
+    <div>
+      <h1>Чистый текст</h1>
+      <p class="sub">Диагностика и очистка скрытых символов Юникода</p>
+    </div>
+  </div>
+  <div class="top-r">
+    <div class="offline" title="Текст обрабатывается только в браузере и никуда не отправляется"><svg class="i"><use href="#i-lock"/></svg><span>Офлайн, без сети</span></div>
+    <button class="ib" id="themeBtn" type="button" aria-label="Переключить тему"><svg class="i i-sun"><use href="#i-sun"/></svg><svg class="i i-moon"><use href="#i-moon"/></svg></button>
+  </div>
+</header>
+
+<style>
+.bar{padding:10px;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin-bottom:14px}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1 1 640px}
+.preset{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;min-height:58px;border-radius:var(--r2);border:1px solid var(--line);background:var(--card2);transition:border-color .15s,background .15s}
+.preset svg{width:20px;height:20px;color:var(--muted)}
+.preset b{display:block;font-size:14px;font-weight:620;line-height:1.25}
+.preset small{display:block;color:var(--muted);font-size:12px;line-height:1.3;margin-top:2px}
+.preset:hover{border-color:var(--line2)}
+.preset[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-bg)}
+.preset[aria-pressed="true"] svg{color:var(--accent)}
+.set-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;min-height:58px;border-radius:var(--r2);border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:14px;flex:0 0 auto}
+.set-btn:hover{border-color:var(--line2)}
+.set-btn em{font-style:normal;color:var(--muted);font-weight:500;font-size:12.5px}
+.set-btn .chev{transition:transform .2s}
+.set-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.settings{flex-basis:100%;border-top:1px solid var(--line);margin:2px -10px -10px;padding:16px 18px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 24px}
+.settings[hidden]{display:none}
+.sgroup h3{margin:0 0 4px;font-size:12.5px;font-weight:650;color:var(--muted)}
+.sw{display:flex;align-items:flex-start;gap:11px;padding:8px 0;cursor:pointer;min-height:44px;position:relative}
+.sw input{position:absolute;opacity:0;width:1px;height:1px;left:0;top:10px}
+.track{flex:none;width:38px;height:22px;border-radius:999px;background:var(--line2);position:relative;transition:background .15s;margin-top:1px}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw input:checked+.track{background:var(--accent)}
+.sw input:checked+.track::after{transform:translateX(16px)}
+.sw input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+.sw .t{font-size:14px;line-height:1.35}
+.sw .t small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.dis{opacity:.42;pointer-events:none}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px 49px}
+.mini.solo{margin-left:0}
+.mini-l{font-size:13px;color:var(--text2);margin:8px 0 6px}
+.mini button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px}
+.mini button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent2)}
+.shint{color:var(--muted);font-size:12px;margin:2px 0 4px}
+@media(max-width:1180px){.settings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.presets{grid-template-columns:1fr;flex-basis:100%}.set-btn{flex:1 1 100%;min-height:50px}.settings{grid-template-columns:1fr;padding:14px 14px 10px}}
+</style>
+<section class="card bar" aria-label="Режим очистки">
+  <div class="presets" role="group" aria-label="Пресеты">
+    <button class="preset" type="button" data-preset="safe" aria-pressed="false"><svg class="i"><use href="#i-shield"/></svg><span><b>Безопасная очистка</b><small>Невидимые метки, теги, коды, хитрые пробелы</small></span></button>
+    <button class="preset" type="button" data-preset="deep" aria-pressed="false"><svg class="i"><use href="#i-spark"/></svg><span><b>Глубокая зачистка</b><small>Плюс гомоглифы, кавычки, лишние пробелы</small></span></button>
+    <button class="preset" type="button" data-preset="final" aria-pressed="false"><svg class="i"><use href="#i-pen"/></svg><span><b>Чистовик без тире и дефисов</b><small>Плюс замена тире на выбор</small></span></button>
+  </div>
+  <button class="set-btn" id="setBtn" type="button" aria-expanded="false" aria-controls="settings"><svg class="i"><use href="#i-sliders"/></svg>Настройки <em id="presetLabel"></em><svg class="i chev"><use href="#i-chev"/></svg></button>
+  <div class="settings" id="settings" hidden></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.panel{display:flex;flex-direction:column;height:clamp(500px,calc(100vh - 230px),900px);overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);min-height:54px}
+.ph h2{margin:0;font-size:14.5px;font-weight:650;white-space:nowrap}
+.verdict{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:var(--card2);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:75%}
+.verdict::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.verdict.ok{background:var(--ok-bg);color:var(--ok)}
+.verdict.warn{background:var(--warn-bg);color:var(--warn)}
+.verdict.bad{background:var(--bad-bg);color:var(--bad)}
+.verdict.info{background:var(--accent-bg);color:var(--accent)}
+textarea.field{flex:1;min-height:0;width:100%;resize:none;border:0;outline:0;background:var(--field);color:var(--text);padding:14px 16px;font:15px/1.65 var(--font);tab-size:4;border-radius:0}
+textarea.field::placeholder{color:var(--muted)}
+.pf{border-top:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:8px}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:1700px){.btns.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:14px;font-weight:560;white-space:nowrap}
+.btn:hover{border-color:var(--line2)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.dng:hover{color:var(--bad);border-color:var(--bad)}
+.meta{color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:0 4px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.stat{padding:10px 14px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-size:19px;font-weight:680;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b small{font-size:13px;color:var(--muted);font-weight:500}
+.stat span{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
+.stat.hot b{color:var(--warn)}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tab{position:relative;border:0;background:none;padding:9px 12px 11px;min-height:44px;font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.tab:hover{color:var(--text2)}
+.tab[aria-selected="true"]{color:var(--text)}
+.tab[aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent)}
+.cnt{font-size:11.5px;font-weight:650;padding:1px 7px;border-radius:999px;background:var(--card2);color:var(--muted);font-variant-numeric:tabular-nums}
+.cnt.on{background:var(--warn-bg);color:var(--warn)}
+.cnt:empty{display:none}
+.panes{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane[hidden]{display:none}
+</style>
+<main class="grid">
+  <section class="card panel" aria-label="Исходный текст">
+    <div class="ph">
+      <h2>Исходный текст</h2>
+      <span class="verdict" id="verdict">Вставьте текст</span>
+    </div>
+    <textarea class="field" id="input" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Вставьте текст, перетащите сюда файл .txt или .md, или нажмите «Загрузить тестовый пример»…"></textarea>
+    <div class="pf">
+      <div class="btns four">
+        <button class="btn" type="button" id="btnPaste"><svg class="i"><use href="#i-paste"/></svg>Вставить из буфера</button>
+        <button class="btn" type="button" id="btnFile"><svg class="i"><use href="#i-file"/></svg>Открыть файл</button>
+        <button class="btn" type="button" id="btnSample"><svg class="i"><use href="#i-flask"/></svg>Загрузить тестовый пример</button>
+        <button class="btn dng" type="button" id="btnClear"><svg class="i"><use href="#i-trash"/></svg>Очистить всё</button>
+      </div>
+      <div class="meta"><span id="inMeta">0 символов</span><span id="inFile"></span></div>
+    </div>
+    <input type="file" id="fileInput" accept=".txt,.md,.markdown,.text,text/plain,text/markdown" hidden>
+  </section>
+
+  <section class="card panel" id="outPanel" aria-label="Результат">
+    <div class="stats" id="stats">
+      <div class="stat"><b id="sChars">0</b><span>символов до → после</span></div>
+      <div class="stat" id="sHiddenBox"><b id="sHidden">0</b><span>скрытых меток удалено</span></div>
+      <div class="stat" id="sSpacesBox"><b id="sSpaces">0</b><span>пробелов заменено</span></div>
+      <div class="stat" id="sHomoBox"><b id="sHomo">0</b><span id="sHomoLabel">гомоглифов исправлено</span></div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Вид результата">
+      <button class="tab" type="button" role="tab" id="tab-result" data-tab="result" aria-selected="true" aria-controls="pane-result">Чистый текст</button>
+      <button class="tab" type="button" role="tab" id="tab-xray" data-tab="xray" aria-selected="false" aria-controls="pane-xray">Рентген текста <span class="cnt" id="xrayCount"></span></button>
+      <button class="tab" type="button" role="tab" id="tab-report" data-tab="report" aria-selected="false" aria-controls="pane-report">Отчёт</button>
+    </div>
+    <div class="panes">
+      <div class="pane" id="pane-result" role="tabpanel" aria-labelledby="tab-result">
+        <textarea class="field" id="output" readonly spellcheck="false" placeholder="Здесь появится очищенный текст"></textarea>
+      </div>
+      <div class="pane" id="pane-xray" role="tabpanel" aria-labelledby="tab-xray" hidden>
+        <style>
+        .xtools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line)}
+        .chips{display:flex;gap:6px;flex-wrap:wrap}
+        .chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:12.5px;font-weight:560;color:var(--text2)}
+        .chip i{width:8px;height:8px;border-radius:50%;background:var(--dot)}
+        .chip .n{color:var(--muted);font-variant-numeric:tabular-nums}
+        .chip[aria-pressed="false"]{opacity:.55}
+        .chip[aria-pressed="false"] i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--dot)}
+        .nav{margin-left:auto;display:flex;align-items:center;gap:4px}
+        .nav button{width:38px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card2);display:grid;place-items:center;color:var(--text2)}
+        .nav span{font-size:12px;color:var(--muted);min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+        .xray{flex:1;min-height:0;overflow:auto;padding:16px 16px 24px;background:var(--field);white-space:pre-wrap;overflow-wrap:anywhere;font:15px/2.25 var(--font);tab-size:4;-webkit-overflow-scrolling:touch}
+        .xph{color:var(--muted)}
+        .mk{display:inline-block;font:700 10px/1 var(--mono);letter-spacing:.02em;padding:3px 5px;margin:0 1px;border-radius:5px;vertical-align:1px;cursor:pointer;user-select:none;-webkit-user-select:none;white-space:nowrap}
+        .mk::before{content:attr(data-t)}
+        .mk .o{display:none}
+        .c-inv{color:var(--c-inv);background:var(--c-inv-bg);box-shadow:inset 0 0 0 1px var(--c-inv-ln)}
+        .c-bidi{color:var(--c-bidi);background:var(--c-bidi-bg);box-shadow:inset 0 0 0 1px var(--c-bidi-ln)}
+        .c-ctrl{color:var(--c-ctrl);background:var(--c-ctrl-bg);box-shadow:inset 0 0 0 1px var(--c-ctrl-ln)}
+        .c-tag{color:var(--c-tag);background:var(--c-tag-bg);box-shadow:inset 0 0 0 1px var(--c-tag-ln)}
+        .c-sp{color:var(--c-sp);background:var(--c-sp-bg);box-shadow:inset 0 0 0 1px var(--c-sp-ln)}
+        .c-hg{color:var(--c-hg);background:var(--c-hg-bg);box-shadow:inset 0 0 0 1px var(--c-hg-ln)}
+        .c-tp{color:var(--c-tp);background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}
+        .mk.off{background:transparent;opacity:.6;box-shadow:inset 0 0 0 1px currentColor}
+        .hg{position:relative;color:var(--c-hg);background:var(--c-hg-bg);box-shadow:inset 0 -2px 0 var(--c-hg-ln);border-radius:3px;cursor:pointer}
+        .hg.cont::after{content:none}
+        .hg::after{content:attr(data-t);position:absolute;left:50%;top:-1.05em;transform:translateX(-50%);font:700 8.5px/1 var(--mono);letter-spacing:.03em;color:var(--c-hg);pointer-events:none;white-space:nowrap}
+        .mx{text-decoration-line:underline;text-decoration-style:wavy;text-decoration-color:var(--c-hg-ln);-webkit-text-decoration-line:underline;-webkit-text-decoration-style:wavy;-webkit-text-decoration-color:var(--c-hg-ln);text-underline-offset:5px}
+        .mxu{text-decoration-color:var(--warn);-webkit-text-decoration-color:var(--warn);cursor:pointer}
+        .tp{border-bottom:1.5px dotted var(--c-tp);cursor:pointer}
+        .tp.act{color:var(--warn);border-bottom-color:var(--warn)}
+        .xray.no-h .k-h{display:none}
+        .xray.no-s .k-s{all:unset}
+        .xray.no-s .k-s::before{content:none}
+        .xray.no-s .k-s .o{display:inline}
+        .xray.no-l .hg{all:unset}
+        .xray.no-l .hg::after{content:none}
+        .xray.no-l .mx{text-decoration:none;-webkit-text-decoration:none;cursor:auto}
+        .xray.no-t .tp{border-bottom:0;color:inherit;cursor:auto}
+        .flash{animation:flash 1.2s ease-out}
+        @keyframes flash{0%{outline:3px solid var(--accent);outline-offset:1px}100%{outline:3px solid transparent;outline-offset:7px}}
+        .more{display:flex;margin:16px auto 4px;font-family:var(--font);white-space:normal}
+        </style>
+        <div class="xtools" id="xtools">
+          <div class="chips">
+          <button class="chip" type="button" data-f="h" aria-pressed="true" style="--dot:var(--c-inv)"><i></i>Скрытые <span class="n" id="fH">0</span></button>
+          <button class="chip" type="button" data-f="s" aria-pressed="true" style="--dot:var(--c-sp)"><i></i>Пробелы <span class="n" id="fS">0</span></button>
+          <button class="chip" type="button" data-f="l" aria-pressed="true" style="--dot:var(--c-hg)"><i></i>Буквы <span class="n" id="fL">0</span></button>
+          <button class="chip" type="button" data-f="t" aria-pressed="true" style="--dot:var(--c-tp)"><i></i>Типографика <span class="n" id="fT">0</span></button>
+          </div>
+          <div class="nav">
+            <button type="button" id="navPrev" aria-label="Предыдущая метка"><svg class="i"><use href="#i-prev"/></svg></button>
+            <span id="navPos" aria-live="polite"></span>
+            <button type="button" id="navNext" aria-label="Следующая метка"><svg class="i"><use href="#i-next"/></svg></button>
+          </div>
+        </div>
+        <div class="xray" id="xray" tabindex="0" aria-label="Рентген текста"></div>
+      </div>
+      <div class="pane" id="pane-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+        <style>
+        .report{flex:1;min-height:0;overflow:auto;padding:14px 16px 24px}
+        .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+        .rc{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card2)}
+        .rc b{display:block;font-size:17px;font-variant-numeric:tabular-nums;line-height:1.25}
+        .rc span{font-size:12px;color:var(--muted);line-height:1.3;display:block}
+        .alert{border-radius:12px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--c-tag-ln);background:var(--c-tag-bg)}
+        .alert h4{margin:0 0 4px;font-size:13.5px;color:var(--c-tag)}
+        .alert p{margin:0 0 6px;font-size:13px;color:var(--text2)}
+        .alert code{display:block;font:13px/1.5 var(--mono);color:var(--text);overflow-wrap:anywhere;margin-top:6px;padding:7px 9px;border-radius:8px;background:var(--field)}
+        .alert.warn{border-color:var(--warn);background:var(--warn-bg)}
+        .alert.warn h4{color:var(--warn)}
+        .words{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+        .words span{font-size:13px;padding:3px 9px;border-radius:8px;background:var(--field);border:1px solid var(--line)}
+        .rh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;flex-wrap:wrap}
+        .rh h3{margin:0;font-size:14px}
+        .rh .btn{min-height:38px;font-size:13px}
+        table{width:100%;border-collapse:collapse;font-size:13.5px}
+        th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+        td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+        td.code{font:600 12px/1.6 var(--mono);white-space:nowrap;color:var(--text2)}
+        td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+        td small{display:block;color:var(--muted);font-size:11.5px}
+        td .mk{cursor:default}
+        .emptyr{color:var(--muted);padding:26px 6px;text-align:center}
+        @media(max-width:600px){
+          .stack thead{display:none}
+          .stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
+          .stack td{display:flow-root;border:0;padding:3px 0 3px 100px;text-align:left}
+          .stack td::before{content:attr(data-l);float:left;width:92px;margin-left:-100px;color:var(--muted);font:500 12px/1.6 var(--font);white-space:normal}
+        }
+        </style>
+        <div class="report" id="report"></div>
+      </div>
+    </div>
+    <div class="pf">
+      <div class="btns two">
+        <button class="btn pri" type="button" id="btnCopy"><svg class="i"><use href="#i-copy"/></svg>Скопировать чистый текст</button>
+        <button class="btn" type="button" id="btnDownload"><svg class="i"><use href="#i-down"/></svg>Скачать TXT</button>
+      </div>
+      <div class="meta"><span id="outMeta">Ожидаю текст</span><span id="outTime"></span></div>
+    </div>
+  </section>
+</main>
+
+<style>
+.limits{margin-top:14px}
+.limits summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px;font-weight:620;min-height:54px}
+.limits summary::-webkit-details-marker{display:none}
+.limits summary .chev{margin-left:auto;transition:transform .2s;color:var(--muted)}
+.limits[open] summary .chev{transform:rotate(180deg)}
+.limits summary svg:first-child{color:var(--accent)}
+.lbody{padding:0 16px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lbox{border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:var(--card2)}
+.lbox h4{margin:0 0 7px;font-size:14px;display:flex;gap:8px;align-items:center}
+.lbox h4 svg{width:17px;height:17px}
+.lbox p,.lbox li{color:var(--text2);font-size:14px;line-height:1.55}
+.lbox p{margin:0}
+.lbox p+p{margin-top:6px}
+.lbox ul{margin:0;padding-left:18px}
+.lbox li+li{margin-top:3px}
+.lbox.good h4{color:var(--ok)}.lbox.no h4{color:var(--bad)}.lbox.note h4{color:var(--warn)}.lbox.priv h4{color:var(--accent)}
+.foot{color:var(--muted);font-size:12.5px;text-align:center;margin:16px 0 4px}
+@media(max-width:760px){.lbody{grid-template-columns:1fr}}
+</style>
+<details class="card limits" id="limits">
+  <summary><svg class="i"><use href="#i-info"/></svg>Честно о возможностях и ограничениях<svg class="i chev"><use href="#i-chev"/></svg></summary>
+  <div class="lbody">
+    <div class="lbox good">
+      <h4><svg class="i"><use href="#i-check"/></svg>Удаляется гарантированно</h4>
+      <ul>
+        <li>Невидимые символы Юникода: нулевой ширины, маркеры формата, BOM, мягкие переносы, пустые заполнители</li>
+        <li>Управляющие коды и символы направления BiDi</li>
+        <li>Скрытые теги U+E0000 и селекторы вариантов вне эмодзи</li>
+        <li>Нестандартные пробелы, скрытые разделители строк, хитрые дефисы</li>
+        <li>Подмена букв: латиница в русских словах и кириллица в латинских</li>
+      </ul>
+    </div>
+    <div class="lbox no">
+      <h4><svg class="i"><use href="#i-x"/></svg>Убрать программой невозможно</h4>
+      <p>Статистические водяные знаки. Некоторые нейросети метят текст не символами, а самим выбором слов: по секретной схеме модель чуть чаще берёт одни слова вместо других. В таком тексте нет ни одного лишнего символа, поэтому никакая очистка его не «отмоет».</p>
+      <p>Помогает только ручное переписывание своими словами: перестроить предложения, заменить формулировки, добавить свои мысли и примеры.</p>
+    </div>
+    <div class="lbox note">
+      <h4><svg class="i"><use href="#i-info"/></svg>Важно знать</h4>
+      <ul>
+        <li>Чистый текст не значит «написан человеком»: детекторы ИИ оценивают стиль, а не скрытые символы.</li>
+        <li>ZWNJ нужен в персидском и ряде индийских письменностей, селекторы вариантов встречаются в японских иероглифах. Для таких текстов выключите эти группы в настройках.</li>
+        <li>Слова, где в обеих частях есть уникальные буквы (например «iPhoneмания»), только подсвечиваются: угадывать за вас программа не будет.</li>
+      </ul>
+    </div>
+    <div class="lbox priv">
+      <h4><svg class="i"><use href="#i-lock"/></svg>Приватность</h4>
+      <p>Вся обработка идёт внутри браузера. В коде нет ни одного сетевого запроса, а при открытии файла с компьютера сеть дополнительно запрещена политикой безопасности страницы.</p>
+      <p>На странице нет счётчиков, рекламы и cookies. Проверить просто: отключите интернет, всё продолжит работать.</p>
+    </div>
+  </div>
+</details>
+<p class="foot">Чистый текст работает без интернета. Настройки хранятся только в этом браузере.</p>
+</div>
+
+<style>
+.mbar{display:none}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + var(--safe-b));z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
+.toast{display:flex;align-items:center;gap:10px;padding:11px 15px;border-radius:12px;background:var(--text);color:var(--bg);font-size:14px;font-weight:560;box-shadow:0 12px 32px rgba(0,0,0,.3);animation:tin .22s ease-out;max-width:100%;transition:opacity .25s,transform .25s}
+.toast i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.toast.warn i{background:var(--warn)}.toast.bad i{background:var(--bad)}
+.toast.act{pointer-events:auto}
+.toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;padding:6px 4px;margin:-6px -4px -6px 2px}
+.toast.out{opacity:0;transform:translateY(6px)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tip{position:fixed;z-index:60;max-width:min(340px,calc(100vw - 20px));background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:10px 12px;font-size:13px;line-height:1.45;pointer-events:none}
+.tip[hidden]{display:none}
+.tip .h{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.tip code{font:650 12px var(--mono);color:var(--accent2)}
+.tip .nm{font-weight:640}
+.tip .d{color:var(--text2);margin-top:3px}
+.tip .a{margin-top:7px;font-size:12px;font-weight:650;color:var(--text)}
+.tip .msg{margin-top:7px;padding:6px 8px;border-radius:8px;background:var(--c-tag-bg);color:var(--c-tag);font:12px/1.45 var(--mono);overflow-wrap:anywhere}
+.drop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,10,12,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:20px}
+.drop[hidden]{display:none}
+.drop div{border:2px dashed var(--accent);border-radius:18px;padding:34px 40px;background:var(--card);font-weight:650;font-size:17px;text-align:center}
+.drop small{display:block;color:var(--muted);font-weight:500;font-size:13px;margin-top:6px}
+@media(max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .panel{height:auto}
+  #input{height:40vh;min-height:220px;flex:none}
+  .panes{height:58vh;min-height:340px;flex:none}
+  textarea.field,.xray{font-size:16px}
+  .pf .btns .btn{min-height:50px;white-space:normal;line-height:1.2;padding:6px 10px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(2){border-right:0}
+  .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .mbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + var(--safe-b)) max(12px,env(safe-area-inset-left,0px));background:var(--bar);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .mbar .btn{min-height:54px;font-size:15.5px;border-radius:13px}
+  .mbar .sq{width:54px;padding:0}
+  body{padding-bottom:calc(86px + var(--safe-b))}
+  .toasts{bottom:calc(96px + var(--safe-b))}
+  .xtools{flex-wrap:nowrap}
+  .chips{flex:1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0;margin:-2px 0}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none}
+  .nav{flex:none}
+  .nav span{min-width:0}
+}
+</style>
+<nav class="mbar" aria-label="Быстрые действия">
+  <button class="btn" type="button" id="mPaste"><svg class="i"><use href="#i-paste"/></svg>Вставить</button>
+  <button class="btn pri" type="button" id="mCopy"><svg class="i"><use href="#i-copy"/></svg>Скопировать</button>
+  <button class="btn sq" type="button" id="mSample" aria-label="Загрузить тестовый пример"><svg class="i"><use href="#i-flask"/></svg></button>
+</nav>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="drop" id="drop" hidden><div>Отпустите файл, чтобы проверить его<small>Поддерживаются .txt и .md, всё читается локально</small></div></div>
+
+<script>
+{
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   КАК ДОБАВИТЬ СВОИ ПРАВИЛА
+   1) Новый символ для обнаружения и очистки: добавьте строку в CHAR_DEFS ниже.
+      Формат: [код или [от, до], 'МЕТКА', 'Русское название', 'группа', {доп. поля}]
+      Группа задаёт действие: invisible/bidi/control/tag/vs удаляют символ,
+      space меняет на пробел, linesep на перенос строки, hyphen на «-»,
+      quote на значение repl. Пример: [0x2027, 'HYP', 'Точка переноса', 'invisible']
+   2) Простая замена строки на строку после всех очисток: добавьте пару
+      в CUSTOM_REPLACEMENTS, например ['…', '...'] или [/\.{4,}/g, '...'].
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const CUSTOM_REPLACEMENTS = [
+  /* ['…', '...'], */
+];
+
+/* ─── Группы символов: цвет метки, категория фильтра, переключатель, пояснение ─── */
+const GROUPS = {
+  invisible: { title: 'Невидимые маркеры', color: 'inv', cat: 'h', opt: 'invisible',
+    explain: 'Не виден на экране, но остаётся в тексте. Часто служит скрытой меткой или водяным знаком и ломает поиск и подсчёт символов.' },
+  bidi: { title: 'Управление направлением', color: 'bidi', cat: 'h', opt: 'bidi',
+    explain: 'Меняет порядок отображения букв. Им маскируют вставки и подменяют видимый текст, например имя файла «счёт.exe» под видом PDF.' },
+  control: { title: 'Управляющие коды', color: 'ctrl', cat: 'h', opt: 'control',
+    explain: 'Служебный код из эпохи телетайпов. В обычном тексте не нужен и может ломать обработку в программах и на сайтах.' },
+  tag: { title: 'Символы тегов', color: 'tag', cat: 'h', opt: 'tags',
+    explain: 'Невидимые копии латиницы и цифр. Цепочкой таких символов можно спрятать внутри абзаца целую строку.' },
+  vs: { title: 'Селекторы вариантов', color: 'tag', cat: 'h', opt: 'vs',
+    explain: 'Невидимый модификатор начертания. Вне эмодзи бесполезен, а цепочкой таких символов можно закодировать скрытые байты.' },
+  space: { title: 'Нестандартные пробелы', color: 'sp', cat: 's', opt: 'spaces',
+    explain: 'Выглядит как обычный пробел, но имеет другой код. Ломает поиск и замену и выдаёт скопированный текст.' },
+  linesep: { title: 'Скрытые разделители строк', color: 'sp', cat: 's', opt: 'lineSeps',
+    explain: 'Перевод строки Юникода, который многие программы не понимают и показывают как пробел или квадратик.' },
+  hyphen: { title: 'Нестандартные дефисы', color: 'sp', cat: 's', opt: 'hyphens',
+    explain: 'Выглядит как обычный дефис, но имеет другой код. Часто встречается в текстах нейросетей и мешает поиску.' },
+  homoglyph: { title: 'Гомоглифы', color: 'hg', cat: 'l', opt: 'homoglyphs',
+    explain: 'Буква из чужого алфавита, неотличимая на вид.' },
+  quote: { title: 'Типографские кавычки', color: 'tp', cat: 't', opt: 'quotes',
+    explain: 'Типографская кавычка. Видна глазу, но в простом тексте часто заменяется на прямую.' },
+  dash: { title: 'Тире, минусы, дефисы', color: 'tp', cat: 't', opt: 'dashes',
+    explain: 'Тире или минус. Обрабатывается в режиме «Чистовик» по выбранному правилу.' }
+};
+const GROUP_ORDER = ['invisible', 'bidi', 'control', 'tag', 'vs', 'space', 'linesep', 'hyphen', 'homoglyph', 'quote', 'dash'];
+const HIDDEN_GROUPS = new Set(['invisible', 'bidi', 'control', 'tag', 'vs']);
+const DEFAULT_REPL = { space: ' ', linesep: '\n', hyphen: '-' };
+
+/* ─── Справочник символов ─── */
+const CHAR_DEFS = [
+  /* Группа 1. Нулевая ширина и невидимые маркеры формата */
+  [0x200B, 'ZWSP', 'Пробел нулевой ширины', 'invisible'],
+  [0x200C, 'ZWNJ', 'Разъединитель нулевой ширины', 'invisible'],
+  [0x200D, 'ZWJ', 'Соединитель нулевой ширины', 'invisible'],
+  [0x200E, 'LRM', 'Метка направления слева направо', 'invisible'],
+  [0x200F, 'RLM', 'Метка направления справа налево', 'invisible'],
+  [0x2060, 'WJ', 'Невидимый соединитель слов', 'invisible'],
+  [0x2061, 'FA', 'Невидимое применение функции', 'invisible'],
+  [0x2062, 'ITIM', 'Невидимый знак умножения', 'invisible'],
+  [0x2063, 'ISEP', 'Невидимый разделитель', 'invisible'],
+  [0x2064, 'IPLS', 'Невидимый плюс', 'invisible'],
+  [0x2066, 'LRI', 'Изоляция направления слева направо', 'invisible'],
+  [0x2067, 'RLI', 'Изоляция направления справа налево', 'invisible'],
+  [0x2068, 'FSI', 'Изоляция по первому сильному символу', 'invisible'],
+  [0x2069, 'PDI', 'Конец изоляции направления', 'invisible'],
+  [0xFEFF, 'BOM', 'Метка порядка байтов (неразрывный пробел нулевой ширины)', 'invisible'],
+  [0x00AD, 'SHY', 'Мягкий перенос', 'invisible'],
+  [0x034F, 'CGJ', 'Невидимый соединитель графем', 'invisible'],
+  [0x061C, 'ALM', 'Арабская метка направления', 'invisible'],
+  [0x180E, 'MVS', 'Монгольский разделитель гласных', 'invisible'],
+  [0x115F, 'FILL', 'Пустой заполнитель хангыля (начальная согласная)', 'invisible'],
+  [0x1160, 'FILL', 'Пустой заполнитель хангыля (гласная)', 'invisible'],
+  [0x3164, 'FILL', 'Хангыльский пустой заполнитель', 'invisible'],
+  [0xFFA0, 'FILL', 'Полуширинный хангыльский заполнитель', 'invisible'],
+  /* Дополнительно к ТЗ: другие невидимые символы, которые встречаются как маскировка */
+  [0x2800, 'BRLB', 'Пустой символ Брайля (притворяется пробелом)', 'invisible', { extra: true }],
+  [[0x17B4, 0x17B5], 'KHMV', 'Невидимая кхмерская гласная', 'invisible', { extra: true, aggregate: true }],
+  [[0xFFF9, 0xFFFB], 'ANNO', 'Маркер межстрочной аннотации', 'invisible', { extra: true, aggregate: true }],
+  [[0x1D173, 0x1D17A], 'MUSF', 'Невидимый нотный маркер формата', 'invisible', { extra: true, aggregate: true }],
+  [[0x1BCA0, 0x1BCA3], 'SHFC', 'Невидимый маркер стенографии', 'invisible', { extra: true, aggregate: true }],
+
+  /* Группа 2. Управление направлением текста BiDi */
+  [0x202A, 'BIDI', 'Встраивание слева направо (LRE)', 'bidi'],
+  [0x202B, 'BIDI', 'Встраивание справа налево (RLE)', 'bidi'],
+  [0x202C, 'BIDI', 'Отмена направления (PDF)', 'bidi'],
+  [0x202D, 'BIDI', 'Принудительно слева направо (LRO)', 'bidi'],
+  [0x202E, 'BIDI', 'Принудительно справа налево (RLO)', 'bidi'],
+
+  /* Группа 3. Управляющие коды (табуляция U+0009 и перенос U+000A остаются) */
+  [[0x0000, 0x0008], 'CTRL', null, 'control'],
+  [0x000B, 'CTRL', null, 'control'],
+  [0x000C, 'CTRL', null, 'control'],
+  [[0x000E, 0x001F], 'CTRL', null, 'control'],
+  [0x007F, 'CTRL', null, 'control'],
+  /* Дополнительно к ТЗ: управляющие C1, следующая строка Юникода и битые суррогаты */
+  [[0x0080, 0x0084], 'CTRL', null, 'control', { extra: true }],
+  [0x0085, 'NEL', 'Следующая строка (управляющий C1)', 'linesep', { extra: true }],
+  [[0x0086, 0x009F], 'CTRL', null, 'control', { extra: true }],
+  [[0xD800, 0xDFFF], 'SURR', 'Одиночный суррогат (повреждённый символ)', 'control', { extra: true, aggregate: true }],
+
+  /* Группа 4. Символы тегов и селекторы вариантов */
+  [[0xE0000, 0xE007F], 'TAG', null, 'tag'],
+  [[0xFE00, 0xFE0F], 'VS', null, 'vs'],
+  [[0xE0100, 0xE01EF], 'VS', null, 'vs'],
+
+  /* Группа 5. Нестандартные пробелы и скрытые разделители строк */
+  [0x00A0, 'NBSP', 'Неразрывный пробел', 'space'],
+  [0x1680, 'OGSP', 'Огамический пробел', 'space'],
+  [0x2000, 'NQSP', 'Полукруглая шпация (en quad)', 'space'],
+  [0x2001, 'MQSP', 'Круглая шпация (em quad)', 'space'],
+  [0x2002, 'ENSP', 'Пробел в половину кегля', 'space'],
+  [0x2003, 'EMSP', 'Пробел в кегль', 'space'],
+  [0x2004, '3MSP', 'Пробел в треть кегля', 'space'],
+  [0x2005, '4MSP', 'Пробел в четверть кегля', 'space'],
+  [0x2006, '6MSP', 'Пробел в шестую часть кегля', 'space'],
+  [0x2007, 'FSP', 'Цифровой пробел', 'space'],
+  [0x2008, 'PSP', 'Пунктуационный пробел', 'space'],
+  [0x2009, 'THSP', 'Тонкий пробел', 'space'],
+  [0x200A, 'HSP', 'Волосяная шпация', 'space'],
+  [0x202F, 'NNBSP', 'Узкий неразрывный пробел', 'space'],
+  [0x205F, 'MMSP', 'Средний математический пробел', 'space'],
+  [0x3000, 'IDSP', 'Идеографический пробел', 'space'],
+  [0x2028, 'LSEP', 'Разделитель строк', 'linesep'],
+  [0x2029, 'PSEP', 'Разделитель абзацев', 'linesep'],
+
+  /* Дополнительно к ТЗ: дефисы-двойники, которые любят нейросети */
+  [0x2010, 'HYPH', 'Дефис Юникода', 'hyphen', { extra: true }],
+  [0x2011, 'NBHY', 'Неразрывный дефис', 'hyphen', { extra: true }],
+
+  /* Типографские кавычки */
+  [0x00AB, '«', 'Кавычка-ёлочка открывающая', 'quote', { repl: '"' }],
+  [0x00BB, '»', 'Кавычка-ёлочка закрывающая', 'quote', { repl: '"' }],
+  [0x201C, '“', 'Английская открывающая кавычка', 'quote', { repl: '"' }],
+  [0x201D, '”', 'Английская закрывающая кавычка', 'quote', { repl: '"' }],
+  [0x201E, '„', 'Нижняя кавычка-лапка', 'quote', { repl: '"' }],
+  [0x201F, '‟', 'Перевёрнутая верхняя кавычка', 'quote', { repl: '"', extra: true }],
+  [0x2018, '‘', 'Одинарная открывающая кавычка', 'quote', { repl: "'" }],
+  [0x2019, '’', 'Одинарная закрывающая кавычка или апостроф', 'quote', { repl: "'" }],
+  [0x201A, '‚', 'Нижняя одинарная кавычка', 'quote', { repl: "'", extra: true }],
+  [0x201B, '‛', 'Перевёрнутая одинарная кавычка', 'quote', { repl: "'", extra: true }],
+
+  /* Тире, минус и дефис-минус (обрабатываются с учётом пробелов вокруг) */
+  [0x2014, 'EM', 'Длинное тире', 'dash'],
+  [0x2013, 'EN', 'Короткое тире', 'dash'],
+  [0x2012, 'FIG', 'Цифровое тире', 'dash'],
+  [0x2015, 'HBAR', 'Горизонтальная черта', 'dash'],
+  [0x2212, 'MINUS', 'Знак минуса', 'dash'],
+  [0x002D, 'HY', 'Дефис-минус', 'dash', { hyphenMinus: true }]
+];
+
+/* ─── Компиляция справочника в быструю таблицу поиска ─── */
+const RULES = [];
+const BMP = new Uint16Array(0x10000);
+const ASTRAL = [];
+for (const def of CHAR_DEFS) {
+  const code = def[0], extra = def[4] || {};
+  const from = Array.isArray(code) ? code[0] : code;
+  const to = Array.isArray(code) ? code[1] : code;
+  const rule = Object.assign({ from: from, to: to, short: def[1], name: def[2], group: def[3], range: from !== to }, extra);
+  if (rule.repl === undefined && DEFAULT_REPL[rule.group] !== undefined) rule.repl = DEFAULT_REPL[rule.group];
+  RULES.push(rule);
+  const idx = RULES.length;
+  if (to < 0x10000) { for (let c = from; c <= to; c++) BMP[c] = idx; }
+  else ASTRAL.push([from, to, idx]);
+}
+function ruleIndex(cp) {
+  if (cp < 0x10000) return BMP[cp];
+  for (let i = 0; i < ASTRAL.length; i++) { const a = ASTRAL[i]; if (cp >= a[0] && cp <= a[1]) return a[2]; }
+  return 0;
+}
+
+/* ─── Названия управляющих символов ─── */
+const C0 = ['NUL', 'SOH', 'STX', 'ETX', 'EOT', 'ENQ', 'ACK', 'BEL', 'BS', 'HT', 'LF', 'VT', 'FF', 'CR', 'SO', 'SI',
+  'DLE', 'DC1', 'DC2', 'DC3', 'DC4', 'NAK', 'SYN', 'ETB', 'CAN', 'EM', 'SUB', 'ESC', 'FS', 'GS', 'RS', 'US'];
+const C0_RU = { 0: 'нулевой символ', 7: 'звуковой сигнал', 8: 'возврат на шаг', 11: 'вертикальная табуляция',
+  12: 'перевод страницы', 26: 'замена', 27: 'escape', 127: 'удаление' };
+function nameOf(cp, rule) {
+  if (rule.group === 'control' && !rule.name) {
+    if (cp < 0x20) return 'Управляющий символ ' + C0[cp] + (C0_RU[cp] ? ' (' + C0_RU[cp] + ')' : '');
+    if (cp === 0x7F) return 'Управляющий символ DEL (удаление)';
+    return 'Управляющий символ C1';
+  }
+  if (rule.group === 'tag') {
+    if (cp === 0xE0001) return 'Тег языка (устаревший)';
+    if (cp === 0xE007F) return 'Завершающий тег';
+    if (cp === 0xE0020) return 'Невидимый тег «пробел»';
+    if (cp > 0xE0020 && cp < 0xE007F) return 'Невидимый тег «' + String.fromCharCode(cp - 0xE0000) + '»';
+    return 'Неназначенный символ тега';
+  }
+  if (rule.group === 'vs') {
+    if (cp === 0xFE0F) return 'Селектор эмодзи-представления (VS16)';
+    if (cp === 0xFE0E) return 'Селектор текстового представления (VS15)';
+    return 'Селектор варианта VS' + (cp < 0x10000 ? cp - 0xFE00 + 1 : cp - 0xE0100 + 17);
+  }
+  return rule.name;
+}
+
+/* ─── Гомоглифы: латиница и кириллица одинакового начертания ─── */
+const HOMO_PAIRS = [['a', 'а'], ['c', 'с'], ['e', 'е'], ['o', 'о'], ['p', 'р'], ['x', 'х'], ['y', 'у'],
+  ['A', 'А'], ['B', 'В'], ['C', 'С'], ['E', 'Е'], ['H', 'Н'], ['K', 'К'], ['M', 'М'], ['O', 'О'], ['P', 'Р'], ['T', 'Т'], ['X', 'Х']];
+const LAT2CYR = new Map(), CYR2LAT = new Map();
+for (const p of HOMO_PAIRS) { const l = p[0].codePointAt(0), c = p[1].codePointAt(0); LAT2CYR.set(l, c); CYR2LAT.set(c, l); }
+
+/* ─── Классы символов ─── */
+const HAS_UPROPS = (function () { try { new RegExp('\\p{L}', 'u'); return true; } catch (e) { return false; } })();
+const UF = HAS_UPROPS ? 'u' : '';
+const WCH = HAS_UPROPS ? '\\p{L}\\p{N}' : 'A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u03FF\\u0400-\\u052F';
+function mkRe(src, flags, fallback) { try { return new RegExp(src, flags); } catch (e) { return fallback; } }
+const RE_LETTER = mkRe('[\\p{L}\\p{M}]', 'u', /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u0590-\u06FF\u3040-\u30FF\u4E00-\u9FFF]/);
+const RE_PICTO = mkRe('\\p{Extended_Pictographic}', 'u', /[\u00A9\u00AE\u203C-\u3299]|[\uD83C-\uD83E][\uDC00-\uDFFF]/);
+const RE_ALNUM_CH = mkRe('[\\p{L}\\p{N}]', 'u', /[A-Za-z0-9\u00C0-\u024F\u0400-\u052F]/);
+const letterCache = new Map(), pictoCache = new Map();
+
+function isCyr(cp) { return (cp >= 0x400 && cp <= 0x52F) || (cp >= 0x1C80 && cp <= 0x1C8F) || (cp >= 0x2DE0 && cp <= 0x2DFF) || (cp >= 0xA640 && cp <= 0xA69F); }
+function isLat(cp) {
+  return (cp >= 0x41 && cp <= 0x5A) || (cp >= 0x61 && cp <= 0x7A) || (cp >= 0xC0 && cp <= 0x24F && cp !== 0xD7 && cp !== 0xF7) ||
+    (cp >= 0x1E00 && cp <= 0x1EFF) || (cp >= 0x2C60 && cp <= 0x2C7F) || (cp >= 0xA720 && cp <= 0xA7FF) ||
+    (cp >= 0xFF21 && cp <= 0xFF3A) || (cp >= 0xFF41 && cp <= 0xFF5A);
+}
+function isDigit(cp) { return cp >= 0x30 && cp <= 0x39; }
+function isLetter(cp) {
+  if (cp < 0x80) return (cp >= 0x41 && cp <= 0x5A) || (cp >= 0x61 && cp <= 0x7A);
+  if (isCyr(cp) || isLat(cp)) return true;
+  let v = letterCache.get(cp);
+  if (v === undefined) { v = RE_LETTER.test(String.fromCodePoint(cp)); if (letterCache.size < 50000) letterCache.set(cp, v); }
+  return v;
+}
+function isAlnum(cp) { return isDigit(cp) || isLetter(cp); }
+function isPicto(cp) {
+  if (cp < 0xA9) return false;
+  let v = pictoCache.get(cp);
+  if (v === undefined) { v = RE_PICTO.test(String.fromCodePoint(cp)); pictoCache.set(cp, v); }
+  return v;
+}
+function isVS(cp) { return (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0xE0100 && cp <= 0xE01EF); }
+
+/* ─── Умная защита эмодзи ─── */
+function isEmojiZwj(cps, n, k) {
+  let j = k - 1;
+  while (j >= 0 && (cps[j] === 0xFE0F || (cps[j] >= 0x1F3FB && cps[j] <= 0x1F3FF))) j--;
+  if (j < 0 || !isPicto(cps[j])) return false;
+  return k + 1 < n && isPicto(cps[k + 1]);
+}
+function isEmojiVs16(cps, n, k) {
+  const next = k + 1 < n ? cps[k + 1] : 0;
+  if (isVS(next) || k === 0) return false;
+  const prev = cps[k - 1];
+  if (isPicto(prev)) return true;
+  if (isDigit(prev) || prev === 0x23 || prev === 0x2A) return next === 0x20E3;
+  return false;
+}
+/* Флаги регионов вида 🏴 + теги букв + завершающий тег: возвращает индекс завершающего тега или -1 */
+function tagSequenceEnd(cps, n, k) {
+  let m = k, count = 0;
+  while (m < n && count < 12) {
+    const t = cps[m];
+    if ((t >= 0xE0030 && t <= 0xE0039) || (t >= 0xE0061 && t <= 0xE007A)) { m++; count++; } else break;
+  }
+  return count >= 2 && m < n && cps[m] === 0xE007F ? m : -1;
+}
+function hyphenProtected(cps, n, k) {
+  const prev = k > 0 ? cps[k - 1] : 0, next = k + 1 < n ? cps[k + 1] : 0;
+  if (isAlnum(prev) && isAlnum(next)) return true;
+  return isDigit(next) && !isAlnum(prev);
+}
+
+/* ─── Действия над символами ─── */
+const A_KEEP = 0, A_REMOVE = 1, A_REPLACE = 2, A_PROTECT = 3, A_OFF = 4, A_MARK = 5, A_HOMO = 6;
+const F_MIX = 1, F_MIXU = 2, F_FOREIGN = 4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ДВИЖОК АНАЛИЗА И ОЧИСТКИ
+   Работает по кодовым точкам (for...of), поэтому суррогатные пары эмодзи
+   и символы выше U+FFFF, например теги E0000, не повреждаются.
+   ═══════════════════════════════════════════════════════════════════════════ */
+function analyze(src, opt) {
+  const len = src.length;
+  const cps = new Uint32Array(len + 1);
+  const offs = new Uint32Array(len + 1);
+  let n = 0, pos = 0;
+  for (const ch of src) { cps[n] = ch.codePointAt(0); offs[n] = pos; pos += ch.length; n++; }
+  offs[n] = pos;
+
+  const act = new Uint8Array(n), rix = new Uint16Array(n), flag = new Uint8Array(n);
+  const homo = new Map();
+  let docCyr = 0, docLat = 0, protectTagUntil = -1;
+
+  /* Проход 1: классификация каждого символа */
+  for (let k = 0; k < n; k++) {
+    const cp = cps[k];
+    if (cp >= 0x20 && cp < 0x7F && cp !== 0x2D) {
+      if ((cp >= 0x41 && cp <= 0x5A) || (cp >= 0x61 && cp <= 0x7A)) docLat++;
+      continue;
+    }
+    const r = ruleIndex(cp);
+    if (!r) { if (isCyr(cp)) docCyr++; else if (isLat(cp)) docLat++; continue; }
+    const rule = RULES[r - 1], g = rule.group;
+    if (g === 'dash') {
+      if (rule.hyphenMinus) {
+        if (!opt.dashes || !opt.hyphen) continue;
+        if (opt.keepHyphenInWords && hyphenProtected(cps, n, k)) continue;
+        rix[k] = r; act[k] = A_MARK; continue;
+      }
+      rix[k] = r;
+      if (!opt.dashes) act[k] = A_OFF;
+      else if (opt.keepHyphenInWords && cp === 0x2212 && k + 1 < n && isDigit(cps[k + 1])) act[k] = A_PROTECT;
+      else act[k] = A_MARK;
+      continue;
+    }
+    rix[k] = r;
+    if (!opt[GROUPS[g].opt]) { act[k] = A_OFF; continue; }
+    switch (g) {
+      case 'invisible':
+        act[k] = cp === 0x200D && opt.emoji && isEmojiZwj(cps, n, k) ? A_PROTECT : A_REMOVE;
+        break;
+      case 'vs':
+        act[k] = cp === 0xFE0F && opt.emoji && isEmojiVs16(cps, n, k) ? A_PROTECT : A_REMOVE;
+        break;
+      case 'tag':
+        if (opt.emoji && k <= protectTagUntil) act[k] = A_PROTECT;
+        else if (opt.emoji && k > 0 && cps[k - 1] === 0x1F3F4) {
+          const end = tagSequenceEnd(cps, n, k);
+          if (end >= 0) { protectTagUntil = end; act[k] = A_PROTECT; } else act[k] = A_REMOVE;
+        } else act[k] = A_REMOVE;
+        break;
+      case 'bidi':
+      case 'control':
+        act[k] = A_REMOVE;
+        break;
+      default:
+        act[k] = A_REPLACE;
+    }
+  }
+
+  /* Проход 2: слова со смешанным алфавитом. Скрытые символы внутри слова прозрачны. */
+  let mixedWords = 0, unresolvedCount = 0;
+  const unresolved = [];
+  {
+    let ws = -1, cy = 0, la = 0, cyS = 0, laS = 0;
+    const finishWord = (a, b) => {
+      let target = '';
+      if (cyS > 0 && laS === 0) target = 'cyr';
+      else if (laS > 0 && cyS === 0) target = 'lat';
+      else if (cyS === 0 && laS === 0) target = cy > la ? 'cyr' : la > cy ? 'lat' : (docCyr >= docLat ? 'cyr' : 'lat');
+      mixedWords++;
+      if (!target) {
+        unresolvedCount++;
+        if (unresolved.length < 40) {
+          let w = '';
+          for (let k = a; k < b; k++) if (!rix[k]) w += String.fromCodePoint(cps[k]);
+          unresolved.push(w);
+        }
+      }
+      const fl = target ? F_MIX : F_MIXU;
+      for (let k = a; k < b; k++) {
+        flag[k] |= fl;
+        if (!target || rix[k]) continue;
+        const cp = cps[k];
+        const to = target === 'cyr' ? (isLat(cp) ? LAT2CYR.get(cp) : 0) : (isCyr(cp) ? CYR2LAT.get(cp) : 0);
+        if (!to) continue;
+        flag[k] |= F_FOREIGN;
+        homo.set(k, to);
+        act[k] = opt.homoglyphs ? A_HOMO : A_MARK;
+      }
+    };
+    for (let k = 0; k <= n; k++) {
+      if (k < n) {
+        const r = rix[k];
+        if (r && HIDDEN_GROUPS.has(RULES[r - 1].group)) continue;
+        const cp = cps[k];
+        if (isLetter(cp)) {
+          if (ws < 0) { ws = k; cy = la = cyS = laS = 0; }
+          if (isCyr(cp)) { cy++; if (!CYR2LAT.has(cp)) cyS++; }
+          else if (isLat(cp)) { la++; if (!LAT2CYR.has(cp)) laS++; }
+          continue;
+        }
+      }
+      if (ws >= 0) { if (cy && la) finishWord(ws, k); ws = -1; }
+    }
+  }
+
+  /* Сборка очищенного текста из исходных фрагментов */
+  const parts = [];
+  let run = 0;
+  for (let k = 0; k < n; k++) {
+    const a = act[k];
+    if (a !== A_REMOVE && a !== A_REPLACE && a !== A_HOMO) continue;
+    if (run < k) parts.push(src.slice(offs[run], offs[k]));
+    if (a === A_REPLACE) parts.push(RULES[rix[k] - 1].repl);
+    else if (a === A_HOMO) parts.push(String.fromCodePoint(homo.get(k)));
+    run = k + 1;
+  }
+  if (run < n) parts.push(src.slice(offs[run], offs[n]));
+  let out = parts.join('');
+
+  /* Статистика по строкам таблицы */
+  const rows = new Map();
+  const row = (key, init) => {
+    let r = rows.get(key);
+    if (!r) { r = Object.assign({ key: key, count: 0, removed: 0, replaced: 0, kept: 0, off: 0, marked: 0, fixed: 0 }, init); rows.set(key, r); }
+    return r;
+  };
+  const tot = { hiddenFound: 0, hiddenRemoved: 0, spaces: 0, hyphens: 0, quotes: 0, homoFound: 0, homoFixed: 0, emojiKept: 0, catH: 0, catS: 0, catL: 0, catT: 0, danger: 0 };
+  for (let k = 0; k < n; k++) {
+    if (flag[k] & F_FOREIGN) {
+      const cp = cps[k], lat = isLat(cp), to = homo.get(k);
+      const r = row('HG' + cp, { group: 'homoglyph', code: hex(cp), short: lat ? 'LAT' : 'CYR', cp: cp, toCp: to,
+        name: (lat ? 'Латинская «' : 'Кириллическая «') + chr(cp) + (lat ? '» в кириллическом слове' : '» в латинском слове') });
+      r.count++; tot.homoFound++; tot.catL++;
+      if (act[k] === A_HOMO) { r.fixed++; tot.homoFixed++; } else r.marked++;
+      continue;
+    }
+    const ri = rix[k];
+    if (!ri) continue;
+    const rule = RULES[ri - 1], cp = cps[k], key = rowKeyFor(cp, rule);
+    const r = row(key.key, { group: rule.group, code: key.code, short: rule.short, name: key.name, rule: rule });
+    r.count++;
+    const a = act[k];
+    if (a === A_REMOVE) r.removed++; else if (a === A_REPLACE) r.replaced++; else if (a === A_PROTECT) r.kept++;
+    else if (a === A_OFF) r.off++; else if (a === A_MARK) r.marked++;
+    const g = rule.group;
+    if (HIDDEN_GROUPS.has(g)) {
+      if (a === A_PROTECT) { tot.emojiKept++; continue; }
+      tot.hiddenFound++; tot.catH++;
+      if (a === A_REMOVE) tot.hiddenRemoved++;
+      if (g === 'tag' || g === 'bidi') tot.danger++;
+    } else if (g === 'space' || g === 'linesep') { tot.catS++; if (a === A_REPLACE) tot.spaces++; }
+    else if (g === 'hyphen') { tot.catS++; if (a === A_REPLACE) tot.hyphens++; }
+    else { tot.catT++; if (g === 'quote' && a === A_REPLACE) tot.quotes++; }
+  }
+  if (unresolvedCount) {
+    row('MIX', { group: 'homoglyph', code: 'слово', short: 'MIX', name: 'Слова со смешанным алфавитом без однозначного исправления', count: unresolvedCount, marked: unresolvedCount });
+    tot.catL += unresolvedCount;
+  }
+
+  /* Расшифровка скрытых сообщений: теги и цепочки селекторов вариантов */
+  const messages = [];
+  for (let k = 0; k < n && messages.length < 30; k++) {
+    const ri = rix[k];
+    if (!ri || act[k] === A_PROTECT) continue;
+    const g = RULES[ri - 1].group;
+    if (g !== 'tag' && g !== 'vs') continue;
+    let m = k;
+    while (m < n && rix[m] && RULES[rix[m] - 1].group === g && act[m] !== A_PROTECT) m++;
+    if (g === 'tag') {
+      let s = '';
+      for (let j = k; j < m; j++) { const c = cps[j]; if (c >= 0xE0020 && c <= 0xE007E) s += String.fromCharCode(c - 0xE0000); }
+      if (s.trim()) messages.push({ type: 'tag', at: k, len: m - k, text: s });
+    } else if (m - k >= 3) {
+      const bytes = [];
+      for (let j = k; j < m; j++) { const c = cps[j]; bytes.push(c < 0x10000 ? c - 0xFE00 : c - 0xE0100 + 16); }
+      const dec = decodeBytes(bytes);
+      messages.push({ type: 'vs', at: k, len: m - k, text: dec.text, hex: dec.hex, ok: dec.ok });
+    }
+    k = m - 1;
+  }
+  if (messages.length) tot.danger += messages.length;
+
+  /* Текстовые проходы: Markdown, тире, свои правила, пробелы, пустые строки */
+  const st = { md: 0, dashes: 0, custom: 0, collapsed: 0, trailing: 0, blank: 0 };
+  if (opt.markdown) out = stripMarkdown(out, st);
+  if (opt.dashes) out = processDashes(out, opt, st);
+  if (CUSTOM_REPLACEMENTS.length) out = applyCustom(out, st);
+  if (opt.collapseSpaces) out = collapseSpaces(out, st);
+  if (opt.trimTrailing) out = trimTrailing(out, st);
+  if (opt.blankLines) out = collapseBlank(out, opt.blankMax, st);
+
+  let outLen = 0;
+  for (const ch of out) if (ch) outLen++;
+
+  return { src: src, out: out, n: n, outLen: outLen, cps: cps, offs: offs, act: act, rix: rix, flag: flag, homo: homo,
+    rows: rows, tot: tot, st: st, messages: messages, mixedWords: mixedWords, unresolved: unresolved,
+    unresolvedCount: unresolvedCount, opt: Object.assign({}, opt) };
+}
+
+function rowKeyFor(cp, rule) {
+  if (rule.group === 'tag') return { key: 'TAG', code: 'U+E0000..E007F', name: 'Символы тегов (невидимые копии ASCII)' };
+  if (rule.group === 'vs') {
+    if (cp === 0xFE0F) return { key: 'VS16', code: 'U+FE0F', name: 'Селектор эмодзи-представления (VS16)' };
+    if (cp === 0xFE0E) return { key: 'VS15', code: 'U+FE0E', name: 'Селектор текстового представления (VS15)' };
+    if (cp < 0x10000) return { key: 'VS1-14', code: 'U+FE00..FE0D', name: 'Селекторы вариантов VS1..VS14' };
+    return { key: 'VS17-256', code: 'U+E0100..E01EF', name: 'Дополнительные селекторы вариантов VS17..VS256' };
+  }
+  if (rule.aggregate) return { key: 'R' + rule.from, code: hex(rule.from) + '..' + hex(rule.to).slice(2), name: rule.name };
+  return { key: 'C' + cp, code: hex(cp), name: nameOf(cp, rule) };
+}
+
+function decodeBytes(bytes) {
+  const u8 = Uint8Array.from(bytes);
+  const hexStr = Array.from(u8.slice(0, 40), function (b) { return b.toString(16).padStart(2, '0'); }).join(' ') + (u8.length > 40 ? ' …' : '');
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(u8);
+    const printable = (text.match(/[^\u0000-\u001F\u007F-\u009F\uFFFD]/g) || []).length;
+    return { ok: printable / Math.max(1, text.length) > 0.8, text: text, hex: hexStr };
+  } catch (e) {
+    return { ok: false, text: '', hex: hexStr };
+  }
+}
+
+/* ─── Удаление Markdown ─── */
+const MD = {
+  fence: /^[ \t]*(```|~~~)[^\n]*\n([\s\S]*?)^[ \t]*\1[ \t]*$\n?/gm,
+  fenceLine: /^[ \t]*(```|~~~)[^\n]*$\n?/gm,
+  code: /(`+)([^`\n]+?)\1/g,
+  heading: /^([ \t]{0,3})#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/gm,
+  headingEmpty: /^[ \t]{0,3}#{1,6}[ \t]*$/gm,
+  quote: /^([ \t]{0,3})(?:>[ \t]?)+/gm,
+  hr: /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/gm,
+  bullet: /^([ \t]*)[*+-][ \t]+(?=\S)/gm,
+  image: /!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"\n]*")?\)/g,
+  link: /\[([^\]\n]+)\]\(([^)\s]+)(?:\s+"[^"\n]*")?\)/g,
+  bold: /\*\*(?=\S)((?:[^*\n]|\*(?!\*))+?)\*\*/g,
+  boldU: mkRe('(^|[^' + WCH + '_])__(?=\\S)((?:[^_\\n]|_(?!_))+?)__(?=[^' + WCH + '_]|$)', 'gm' + UF, /(^|[^A-Za-z0-9_])__(?=\S)((?:[^_\n]|_(?!_))+?)__(?=[^A-Za-z0-9_]|$)/gm),
+  strike: /~~(?=\S)([^~\n]+?)~~/g,
+  italic: mkRe('(^|[^' + WCH + '*\\\\])\\*(?=[^\\s*])([^*\\n]*?[^\\s*\\\\])\\*(?=[^' + WCH + '*]|$)', 'gm' + UF, /(^|[^A-Za-z0-9*\\])\*(?=[^\s*])([^*\n]*?[^\s*\\])\*(?=[^A-Za-z0-9*]|$)/gm),
+  italicU: mkRe('(^|[^' + WCH + '_\\\\])_(?=[^\\s_])([^_\\n]*?[^\\s_\\\\])_(?=[^' + WCH + '_]|$)', 'gm' + UF, /(^|[^A-Za-z0-9_\\])_(?=[^\s_])([^_\n]*?[^\s_\\])_(?=[^A-Za-z0-9_]|$)/gm),
+  escape: /\\([\\`*_{}\[\]()#+\-.!>~|])/g,
+  stars: /\*{2,}/g,
+  ticks: /`/g,
+  hold: /\uE000(\d+)\uE001/g
+};
+function stripMarkdown(t, st) {
+  let c = 0;
+  const held = [];
+  const hold = function (s) { held.push(s); return '\uE000' + (held.length - 1) + '\uE001'; };
+  t = t.replace(MD.fence, function (m, f, body) { c++; return hold(body); });
+  t = t.replace(MD.fenceLine, function () { c++; return ''; });
+  t = t.replace(MD.code, function (m, ticks, body) { c++; return hold(body); });
+  t = t.replace(MD.headingEmpty, function () { c++; return ''; });
+  t = t.replace(MD.heading, function (m, ind, body) { c++; return ind + body; });
+  t = t.replace(MD.quote, function (m, ind) { c++; return ind; });
+  t = t.replace(MD.hr, function () { c++; return ''; });
+  t = t.replace(MD.bullet, function (m, ind) { c++; return ind + '• '; });
+  t = t.replace(MD.image, function (m, alt) { c++; return alt; });
+  t = t.replace(MD.link, function (m, txt, url) { c++; return txt === url ? txt : txt + ' (' + url + ')'; });
+  t = t.replace(MD.bold, function (m, b) { c++; return b; });
+  t = t.replace(MD.boldU, function (m, p, b) { c++; return p + b; });
+  t = t.replace(MD.strike, function (m, b) { c++; return b; });
+  t = t.replace(MD.italic, function (m, p, b) { c++; return p + b; });
+  t = t.replace(MD.italicU, function (m, p, b) { c++; return p + b; });
+  t = t.replace(MD.escape, function (m, ch) { c++; return ch; });
+  t = t.replace(MD.stars, function () { c++; return ''; });
+  t = t.replace(MD.ticks, function () { c++; return ''; });
+  t = t.replace(MD.hold, function (m, i) { return held[+i]; });
+  st.md = c;
+  return t;
+}
+
+/* ─── Тире и дефисы: пробел, запятая или удаление с аккуратными пробелами ─── */
+const OPENERS = '([{«„“‘"\'';
+const PUNCT = ',.;:!?…';
+const CLOSERS = ',.;:!?…)]}»”’';
+function processDashes(t, opt, st) {
+  const cls = '\\u2014\\u2013\\u2012\\u2015\\u2212' + (opt.hyphen ? '\\-' : '');
+  const re = new RegExp('([ \\t\\u00A0\\u202F]*)([' + cls + ']+)([ \\t\\u00A0\\u202F]*)', 'g');
+  let count = 0;
+  const out = t.replace(re, function (m, pre, dashes, post, offset, str) {
+    const before = offset > 0 ? str[offset - 1] : '';
+    const ai = offset + m.length;
+    const after = ai < str.length ? str[ai] : '';
+    if (opt.keepHyphenInWords && dashes.length === 1 && (dashes === '-' || dashes === '\u2212')) {
+      if (dashes === '-' && !pre && !post && RE_ALNUM_CH.test(before) && RE_ALNUM_CH.test(after)) return m;
+      if (!post && after >= '0' && after <= '9' && (pre || !RE_ALNUM_CH.test(before))) return m;
+    }
+    count += dashes.length;
+    const lineStart = before === '' || before === '\n';
+    const lineEnd = after === '' || after === '\n';
+    if (lineStart || lineEnd) return '';
+    if (opt.dashMode === 'space') return ' ';
+    if (opt.dashMode === 'delete') return pre || post ? ' ' : '';
+    if (OPENERS.indexOf(before) >= 0) return '';
+    if (PUNCT.indexOf(before) >= 0) return ' ';
+    if (CLOSERS.indexOf(after) >= 0) return '';
+    return ', ';
+  });
+  st.dashes = count;
+  return out;
+}
+
+function applyCustom(t, st) {
+  for (const pair of CUSTOM_REPLACEMENTS) {
+    const from = pair[0], to = pair[1];
+    if (from instanceof RegExp) {
+      t = t.replace(from, function () { st.custom++; return to; });
+    } else if (from) {
+      const pieces = t.split(from);
+      st.custom += pieces.length - 1;
+      t = pieces.join(to);
+    }
+  }
+  return t;
+}
+function collapseSpaces(t, st) {
+  return t.replace(/([^ \t\n]) {2,}(?=[^ \t\n])/g, function (m, a) { st.collapsed += m.length - 2; return a + ' '; });
+}
+function trimTrailing(t, st) {
+  return t.replace(/[ \t]+$/gm, function () { st.trailing++; return ''; });
+}
+function collapseBlank(t, max, st) {
+  const re = new RegExp('\\n(?:[ \\t]*\\n){' + (max + 1) + ',}', 'g');
+  t = t.replace(re, function (m) {
+    const lines = (m.match(/\n/g) || []).length - 1;
+    st.blank += lines - max;
+    return '\n' + '\n'.repeat(max);
+  });
+  const lead = t.match(/^(?:[ \t]*\n)+/);
+  if (lead) { st.blank += (lead[0].match(/\n/g) || []).length; t = t.slice(lead[0].length); }
+  return t.replace(/\s+$/, '');
+}
+
+/* ─── Утилиты ─── */
+function hex(cp) { return 'U+' + cp.toString(16).toUpperCase().padStart(4, '0'); }
+function chr(cp) { return String.fromCodePoint(cp); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fmt(n) { return Number(n).toLocaleString('ru-RU'); }
+function plural(n, one, few, many) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b > 1 && b < 5) return few;
+  return b === 1 ? one : many;
+}
+const store = {
+  get: function (k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* хранилище недоступно */ } }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   НАСТРОЙКИ И ПРЕСЕТЫ
+   ═══════════════════════════════════════════════════════════════════════════ */
+const BASE = { invisible: true, bidi: true, control: true, tags: true, vs: true, emoji: true, spaces: true, lineSeps: true, hyphens: true,
+  homoglyphs: false, collapseSpaces: false, trimTrailing: false, blankLines: false, quotes: false, dashes: false, hyphen: false };
+const PRESETS = {
+  safe: Object.assign({}, BASE),
+  deep: Object.assign({}, BASE, { homoglyphs: true, collapseSpaces: true, trimTrailing: true, blankLines: true, quotes: true }),
+  final: Object.assign({}, BASE, { homoglyphs: true, collapseSpaces: true, trimTrailing: true, blankLines: true, quotes: true, dashes: true, hyphen: true })
+};
+const PRESET_NAMES = { safe: 'Безопасная очистка', deep: 'Глубокая зачистка', final: 'Чистовик без тире и дефисов' };
+const DEFAULT_OPT = Object.assign({}, PRESETS.safe, { markdown: false, keepHyphenInWords: true, dashMode: 'space', blankMax: 2 });
+
+const SETTINGS_UI = [
+  { title: 'Скрытые символы', items: [
+    { key: 'invisible', label: 'Невидимые маркеры', hint: 'Нулевая ширина, BOM, мягкий перенос, заполнители' },
+    { key: 'bidi', label: 'Управление направлением BiDi', hint: 'U+202A..202E, маскировка вставок' },
+    { key: 'control', label: 'Управляющие коды', hint: 'U+0000..001F кроме табуляции и переноса, DEL' },
+    { key: 'tags', label: 'Символы тегов', hint: 'U+E0000..E007F, невидимые строки' },
+    { key: 'vs', label: 'Селекторы вариантов', hint: 'U+FE00..FE0F и U+E0100..E01EF' },
+    { key: 'emoji', label: 'Умная защита эмодзи', hint: 'Сохраняет ZWJ, FE0F и теги флагов в настоящих эмодзи' }
+  ] },
+  { title: 'Пробелы и строки', items: [
+    { key: 'spaces', label: 'Хитрые пробелы в обычные', hint: 'NBSP, узкие, тонкие, широкие, идеографический' },
+    { key: 'lineSeps', label: 'Скрытые разделители строк', hint: 'U+2028 и U+2029 в обычный перенос' },
+    { key: 'hyphens', label: 'Хитрые дефисы в обычный', hint: 'U+2010 и U+2011, их любят нейросети' },
+    { key: 'collapseSpaces', label: 'Схлопывать двойные пробелы' },
+    { key: 'trimTrailing', label: 'Убирать пробелы в конце строк' },
+    { key: 'blankLines', label: 'Сокращать пустые строки', hint: 'Пустых строк подряд не больше:', mini: { key: 'blankMax', options: [[1, '1'], [2, '2']] } }
+  ] },
+  { title: 'Буквы и типографика', items: [
+    { key: 'homoglyphs', label: 'Исправлять гомоглифы', hint: 'Латиница в русских словах и наоборот. Подсветка в Рентгене работает всегда' },
+    { key: 'quotes', label: 'Прямые кавычки', hint: '« » “ ” „ ‘ ’ в " и \'' },
+    { key: 'markdown', label: 'Удалять Markdown', hint: '**жирный**, _курсив_, # заголовки, `код`, ссылки, списки' }
+  ] },
+  { title: 'Тире и дефисы', items: [
+    { key: 'dashes', label: 'Убирать тире и минусы', hint: '— – ‒ ― − (U+2014, 2013, 2012, 2015, 2212)' },
+    { key: 'hyphen', label: 'Включая дефис-минус «-»', hint: 'U+002D', dep: 'dashes' },
+    { key: 'keepHyphenInWords', label: 'Беречь дефис в словах и минус в числах', hint: 'кто-то, 2026-12-20, -5', dep: 'dashes' },
+    { modeKey: 'dashMode', dep: 'dashes', label: 'Чем заменять тире:', options: [['space', 'Пробелом'], ['comma', 'Запятой'], ['delete', 'Удалять']],
+      hint: '«Удалять» убирает тире вместе с лишними пробелами. Слитное «слово—слово» при этом склеится' }
+  ] }
+];
+
+let opt = Object.assign({}, DEFAULT_OPT, store.get('ct-opt-v1', {}));
+for (const k of Object.keys(opt)) if (!(k in DEFAULT_OPT)) delete opt[k];
+if (opt.blankMax !== 1 && opt.blankMax !== 2) opt.blankMax = 2;
+if (['space', 'comma', 'delete'].indexOf(opt.dashMode) < 0) opt.dashMode = 'space';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ИНТЕРФЕЙС
+   ═══════════════════════════════════════════════════════════════════════════ */
+const $ = function (id) { return document.getElementById(id); };
+const input = $('input'), output = $('output'), xray = $('xray'), report = $('report'), tip = $('tip');
+const settingsEl = $('settings'), setBtn = $('setBtn');
+const state = { A: null, tab: 'result', xrayDirty: true, reportDirty: true, xrayTo: 0, navIdx: -1, fileName: '', timer: 0, filters: { h: true, s: true, l: true, t: true }, tipEl: null };
+const XRAY_CHUNK = 120000;
+
+/* ─── Панель настроек ─── */
+function renderSettings() {
+  settingsEl.innerHTML = SETTINGS_UI.map(function (sec) {
+    return '<div class="sgroup"><h3>' + esc(sec.title) + '</h3>' + sec.items.map(function (it) {
+      if (it.modeKey) {
+        return '<div data-dep="' + (it.dep || '') + '"><div class="mini-l">' + esc(it.label) + '</div><div class="mini solo" role="group" aria-label="' + esc(it.label) + '">' +
+          it.options.map(function (o) { return '<button type="button" data-mode-key="' + it.modeKey + '" data-val="' + o[0] + '" aria-pressed="false">' + esc(o[1]) + '</button>'; }).join('') +
+          '</div>' + (it.hint ? '<div class="shint">' + esc(it.hint) + '</div>' : '') + '</div>';
+      }
+      let h = '<label class="sw" data-dep="' + (it.dep || '') + '"><input type="checkbox" id="opt-' + it.key + '" data-key="' + it.key + '"><span class="track"></span><span class="t">' + esc(it.label) +
+        (it.hint ? '<small>' + esc(it.hint) + '</small>' : '') + '</span></label>';
+      if (it.mini) {
+        h += '<div class="mini" data-dep="' + it.key + '" role="group" aria-label="' + esc(it.hint || it.label) + '">' + it.mini.options.map(function (o) {
+          return '<button type="button" data-mode-key="' + it.mini.key + '" data-val="' + o[0] + '" aria-pressed="false">' + esc(o[1]) + '</button>';
+        }).join('') + '</div>';
+      }
+      return h;
+    }).join('') + '</div>';
+  }).join('');
+}
+function syncSettings() {
+  settingsEl.querySelectorAll('input[data-key]').forEach(function (el) { el.checked = !!opt[el.dataset.key]; });
+  settingsEl.querySelectorAll('[data-mode-key]').forEach(function (b) { b.setAttribute('aria-pressed', String(String(opt[b.dataset.modeKey]) === b.dataset.val)); });
+  settingsEl.querySelectorAll('[data-dep]').forEach(function (el) {
+    const dep = el.dataset.dep;
+    el.classList.toggle('dis', !!dep && !opt[dep]);
+  });
+  const p = currentPreset();
+  document.querySelectorAll('.preset').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.preset === p)); });
+  $('presetLabel').textContent = p ? '' : '· свои';
+}
+function currentPreset() {
+  for (const name of Object.keys(PRESETS)) {
+    const pr = PRESETS[name];
+    if (Object.keys(pr).every(function (k) { return !!opt[k] === pr[k]; })) return name;
+  }
+  return '';
+}
+function saveOpt() { store.set('ct-opt-v1', opt); }
+
+settingsEl.addEventListener('change', function (e) {
+  const el = e.target;
+  if (!el.dataset || !el.dataset.key) return;
+  opt[el.dataset.key] = el.checked;
+  saveOpt(); syncSettings(); processNow();
+});
+settingsEl.addEventListener('click', function (e) {
+  const b = e.target.closest('[data-mode-key]');
+  if (!b) return;
+  const key = b.dataset.modeKey;
+  opt[key] = key === 'blankMax' ? Number(b.dataset.val) : b.dataset.val;
+  saveOpt(); syncSettings(); processNow();
+});
+document.querySelectorAll('.preset').forEach(function (b) {
+  b.addEventListener('click', function () {
+    const name = b.dataset.preset;
+    Object.assign(opt, PRESETS[name]);
+    saveOpt(); syncSettings(); processNow();
+    toast('Пресет: ' + PRESET_NAMES[name]);
+  });
+});
+setBtn.addEventListener('click', function () {
+  const open = settingsEl.hidden;
+  settingsEl.hidden = !open;
+  setBtn.setAttribute('aria-expanded', String(open));
+  store.set('ct-settings-open', open);
+});
+
+/* ─── Обработка с задержкой ─── */
+function schedule() {
+  clearTimeout(state.timer);
+  const L = input.value.length;
+  const delay = L < 20000 ? 90 : L < 120000 ? 200 : L < 300000 ? 320 : 480;
+  if (L > 60000) setVerdict('info', 'Анализ…');
+  state.timer = setTimeout(processNow, delay);
+}
+function processNow() {
+  clearTimeout(state.timer);
+  const t0 = performance.now();
+  const src = input.value.replace(/\r\n?/g, '\n');
+  const A = analyze(src, opt);
+  state.A = A;
+  output.value = A.out;
+  state.xrayDirty = true;
+  state.reportDirty = true;
+  renderStats(A);
+  if (state.tab === 'xray') renderXray();
+  if (state.tab === 'report') renderReport();
+  const ms = Math.max(1, Math.round(performance.now() - t0));
+  $('outTime').textContent = A.n ? 'обработано за ' + fmt(ms) + ' мс' : '';
+}
+
+function setVerdict(type, text) {
+  const v = $('verdict');
+  v.className = 'verdict' + (type ? ' ' + type : '');
+  v.textContent = text;
+}
+function renderStats(A) {
+  const t = A.tot;
+  $('sChars').innerHTML = fmt(A.n) + ' <small>→</small> ' + fmt(A.outLen);
+  $('sHidden').textContent = fmt(t.hiddenRemoved);
+  $('sSpaces').textContent = fmt(t.spaces);
+  const homoFix = A.opt.homoglyphs;
+  $('sHomo').textContent = fmt(homoFix ? t.homoFixed : t.homoFound);
+  $('sHomoLabel').textContent = homoFix ? 'гомоглифов исправлено' : 'гомоглифов найдено';
+  $('sHiddenBox').classList.toggle('hot', t.hiddenRemoved > 0);
+  $('sSpacesBox').classList.toggle('hot', t.spaces > 0);
+  $('sHomoBox').classList.toggle('hot', (homoFix ? t.homoFixed : t.homoFound) > 0);
+  const marks = t.catH + t.catS + t.catL;
+  const xc = $('xrayCount');
+  xc.textContent = A.n && marks ? fmt(marks) : '';
+  xc.classList.toggle('on', marks > 0);
+  $('fH').textContent = fmt(t.catH); $('fS').textContent = fmt(t.catS); $('fL').textContent = fmt(t.catL); $('fT').textContent = fmt(t.catT);
+
+  const lines = A.n ? (A.src.match(/\n/g) || []).length + 1 : 0;
+  $('inMeta').textContent = fmt(A.n) + ' ' + plural(A.n, 'символ', 'символа', 'символов') + (A.n ? ' · ' + fmt(lines) + ' ' + plural(lines, 'строка', 'строки', 'строк') : '');
+  $('inFile').textContent = state.fileName ? 'Файл: ' + state.fileName : '';
+  $('outMeta').textContent = A.n ? fmt(A.outLen) + ' ' + plural(A.outLen, 'символ', 'символа', 'символов') + ' в чистом тексте' : 'Ожидаю текст';
+
+  if (!A.n) { setVerdict('', 'Вставьте текст'); return; }
+  if (t.danger) setVerdict('bad', 'Опасные вставки: теги или BiDi · скрытых ' + fmt(t.hiddenFound));
+  else if (t.hiddenFound) setVerdict('warn', 'Скрытых символов: ' + fmt(t.hiddenFound));
+  else if (t.catS || t.homoFound || A.unresolvedCount) setVerdict('info', 'Найдено аномалий: ' + fmt(t.catS + t.homoFound + A.unresolvedCount));
+  else setVerdict('ok', 'Скрытых символов нет');
+}
+
+/* ─── Рентген текста ─── */
+function badge(color, cat, label, kind, k, cls, inner, n) {
+  return '<span class="mk c-' + color + ' k-' + cat + (cls ? ' ' + cls : '') + '" data-t="' + esc(label) + '" data-k="' + kind + '" data-i="' + k + '"' +
+    (n ? ' data-n="' + n + '"' : '') + '>' + (inner || '') + '</span>';
+}
+function buildXray(A, a, b) {
+  const src = A.src, cps = A.cps, offs = A.offs, act = A.act, rix = A.rix, flag = A.flag;
+  const parts = [];
+  let run = a, inMix = 0;
+  const flush = function (k) { if (run < k) parts.push(esc(src.slice(offs[run], offs[k]))); };
+  for (let k = a; k < b; k++) {
+    const mix = flag[k] & (F_MIX | F_MIXU);
+    if (mix !== inMix) {
+      flush(k); run = k;
+      if (inMix) parts.push('</span>');
+      if (mix) parts.push(mix & F_MIXU ? '<span class="mx mxu k-l" data-k="mxu" data-i="' + k + '">' : '<span class="mx k-l">');
+      inMix = mix;
+    }
+    const ri = rix[k];
+    const foreign = flag[k] & F_FOREIGN;
+    if (!ri && !foreign) continue;
+    const a_ = act[k];
+    if (foreign) {
+      flush(k);
+      const cont = k > a && (flag[k - 1] & F_FOREIGN) ? ' cont' : '';
+      parts.push('<span class="hg k-l' + cont + '" data-k="hg" data-i="' + k + '" data-t="' + (isLat(cps[k]) ? 'LAT' : 'CYR') + '">' + esc(chr(cps[k])) + '</span>');
+      run = k + 1;
+      continue;
+    }
+    const rule = RULES[ri - 1], g = rule.group, G = GROUPS[g];
+    if (a_ === A_PROTECT && HIDDEN_GROUPS.has(g)) continue;
+    flush(k);
+    const off = a_ === A_OFF ? 'off' : '';
+    if ((g === 'tag' || g === 'vs') && a_ !== A_PROTECT) {
+      let m = k;
+      while (m + 1 < b && rix[m + 1] && RULES[rix[m + 1] - 1].group === g && act[m + 1] !== A_PROTECT) m++;
+      const cnt = m - k + 1;
+      const label = (g === 'tag' ? 'TAG' : 'VS') + (cnt > 1 ? '×' + cnt : '');
+      parts.push(badge(G.color, 'h', label, g === 'tag' ? 'tg' : 'vr', k, off, '', cnt));
+      k = m; run = m + 1;
+      continue;
+    }
+    if (g === 'quote' || g === 'dash') {
+      const live = a_ === A_REPLACE || a_ === A_MARK;
+      parts.push('<span class="tp k-t' + (live ? ' act' : '') + '" data-k="r" data-i="' + k + '">' + esc(chr(cps[k])) + '</span>');
+    } else if (g === 'space' || g === 'hyphen') {
+      parts.push(badge(G.color, 's', rule.short, 'r', k, off, '<span class="o">' + esc(g === 'space' ? ' ' : '-') + '</span>'));
+    } else if (g === 'linesep') {
+      parts.push(badge(G.color, 's', rule.short, 'r', k, off, '') + '\n');
+    } else {
+      parts.push(badge(G.color, G.cat, rule.short, 'r', k, off, ''));
+    }
+    run = k + 1;
+  }
+  flush(b);
+  if (inMix) parts.push('</span>');
+  return parts.join('');
+}
+function renderXray() {
+  const A = state.A;
+  state.xrayDirty = false;
+  state.navIdx = -1;
+  $('navPos').textContent = '';
+  hideTip();
+  if (!A || !A.n) {
+    xray.innerHTML = '<span class="xph">Здесь появится исходный текст, где каждый скрытый или подозрительный символ показан цветной меткой. Нажмите на метку, чтобы увидеть код и пояснение.</span>';
+    return;
+  }
+  const end = Math.min(A.n, XRAY_CHUNK);
+  xray.innerHTML = buildXray(A, 0, end);
+  state.xrayTo = end;
+  addMoreButton();
+}
+function addMoreButton() {
+  const A = state.A, left = A.n - state.xrayTo;
+  const old = xray.querySelector('.more');
+  if (old) old.remove();
+  if (left <= 0) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn more';
+  btn.textContent = 'Показать ещё ' + fmt(Math.min(left, XRAY_CHUNK)) + ' символов (осталось ' + fmt(left) + ')';
+  btn.addEventListener('click', function () {
+    const from = state.xrayTo, to = Math.min(A.n, from + XRAY_CHUNK);
+    btn.insertAdjacentHTML('beforebegin', buildXray(A, from, to));
+    state.xrayTo = to;
+    addMoreButton();
+  });
+  xray.appendChild(btn);
+}
+
+/* ─── Подсказки по меткам ─── */
+function dashModeLabel(o) { return o.dashMode === 'space' ? 'Заменён на пробел' : o.dashMode === 'comma' ? 'Заменён на запятую с пробелом' : 'Удалён, лишние пробелы схлопнуты'; }
+function actionLabel(A, k, rule) {
+  const a = A.act[k], g = rule.group;
+  if (a === A_REMOVE) return 'Действие: удалён';
+  if (a === A_REPLACE) {
+    if (g === 'space') return 'Действие: заменён на обычный пробел';
+    if (g === 'linesep') return 'Действие: заменён на обычный перенос строки';
+    if (g === 'hyphen') return 'Действие: заменён на обычный дефис «-»';
+    return 'Действие: заменён на ' + rule.repl;
+  }
+  if (a === A_PROTECT) return g === 'dash' ? 'Сохранён: минус перед числом' : 'Сохранён: часть настоящего эмодзи';
+  if (a === A_OFF) return 'Оставлен: группа выключена в настройках';
+  if (a === A_MARK && g === 'dash') return 'Действие: ' + dashModeLabel(A.opt).toLowerCase();
+  return '';
+}
+function tipHTML(el) {
+  const A = state.A;
+  if (!A) return '';
+  const k = Number(el.dataset.i), kind = el.dataset.k;
+  if (kind === 'mxu') {
+    return '<div class="h"><span class="mk c-hg" data-t="MIX"></span><span class="nm">Смешанный алфавит</span></div>' +
+      '<div class="d">В слове есть уникальные буквы и кириллицы, и латиницы, поэтому однозначно исправить его нельзя. Проверьте вручную.</div>' +
+      '<div class="a">Действие: только подсветка</div>';
+  }
+  if (kind === 'hg') {
+    const cp = A.cps[k], to = A.homo.get(k), lat = isLat(cp);
+    return '<div class="h"><code>' + hex(cp) + '</code><span class="mk c-hg" data-t="' + (lat ? 'LAT' : 'CYR') + '"></span></div>' +
+      '<div class="nm">' + (lat ? 'Латинская' : 'Кириллическая') + ' «' + esc(chr(cp)) + '» в ' + (lat ? 'русском' : 'латинском') + ' слове</div>' +
+      '<div class="d">Выглядит как ' + (lat ? 'кириллическая' : 'латинская') + ' «' + esc(chr(to)) + '» (' + hex(to) + '), но относится к другому алфавиту. Такая подмена ломает поиск и проверку орфографии и часто служит меткой.</div>' +
+      '<div class="a">' + (A.act[k] === A_HOMO ? 'Действие: заменена на «' + esc(chr(to)) + '»' : 'Только подсветка: автоисправление выключено') + '</div>';
+  }
+  const rule = RULES[A.rix[k] - 1], cp = A.cps[k], G = GROUPS[rule.group];
+  if (kind === 'tg' || kind === 'vr') {
+    const cnt = Number(el.dataset.n) || 1;
+    const msg = A.messages.find(function (m) { return m.at === k; });
+    let h = '<div class="h"><code>' + hex(cp) + (cnt > 1 ? ' … ' + hex(A.cps[k + cnt - 1]) : '') + '</code><span class="mk c-tag" data-t="' + esc(el.dataset.t) + '"></span></div>' +
+      '<div class="nm">' + (kind === 'tg' ? 'Цепочка символов тегов' : 'Цепочка селекторов вариантов') + ': ' + fmt(cnt) + ' шт.</div><div class="d">' + G.explain + '</div>';
+    if (msg && msg.type === 'tag') h += '<div class="msg">Спрятанный текст: «' + esc(msg.text) + '»</div>';
+    if (msg && msg.type === 'vs') h += '<div class="msg">' + (msg.ok ? 'Похоже на закодированный текст: «' + esc(msg.text) + '»' : 'Байты: ' + esc(msg.hex)) + '</div>';
+    return h + '<div class="a">' + actionLabel(A, k, rule) + '</div>';
+  }
+  const badgeHtml = (rule.group === 'quote' || rule.group === 'dash') ? '<span class="nm">' + esc(chr(cp)) + '</span>' : '<span class="mk c-' + G.color + '" data-t="' + esc(rule.short) + '"></span>';
+  return '<div class="h"><code>' + hex(cp) + '</code>' + badgeHtml + '</div><div class="nm">' + esc(nameOf(cp, rule)) + '</div>' +
+    '<div class="d">' + G.explain + '</div><div class="a">' + actionLabel(A, k, rule) + '</div>';
+}
+function showTip(el) {
+  tip.innerHTML = tipHTML(el);
+  tip.hidden = false;
+  const r = el.getBoundingClientRect();
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = r.left + r.width / 2 - tw / 2;
+  x = Math.max(10, Math.min(x, window.innerWidth - tw - 10));
+  let y = r.top - th - 10;
+  if (y < 10) y = r.bottom + 10;
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+  state.tipEl = el;
+}
+function hideTip() { tip.hidden = true; state.tipEl = null; }
+const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+xray.addEventListener('mouseover', function (e) {
+  if (!canHover) return;
+  const el = e.target.closest('[data-k]');
+  if (el && xray.contains(el) && el !== state.tipEl) showTip(el);
+});
+xray.addEventListener('mouseout', function (e) {
+  if (!canHover || !state.tipEl) return;
+  const to = e.relatedTarget;
+  if (!to || !state.tipEl.contains(to)) hideTip();
+});
+xray.addEventListener('click', function (e) {
+  const el = e.target.closest('[data-k]');
+  if (!el || !xray.contains(el)) { hideTip(); return; }
+  if (state.tipEl === el && !canHover) hideTip(); else showTip(el);
+});
+xray.addEventListener('scroll', hideTip, { passive: true });
+window.addEventListener('resize', hideTip);
+document.addEventListener('click', function (e) { if (!xray.contains(e.target)) hideTip(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+
+/* ─── Фильтры и навигация по меткам ─── */
+document.querySelectorAll('#xtools .chip').forEach(function (chip) {
+  chip.addEventListener('click', function () {
+    const f = chip.dataset.f;
+    state.filters[f] = !state.filters[f];
+    chip.setAttribute('aria-pressed', String(state.filters[f]));
+    xray.classList.toggle('no-' + f, !state.filters[f]);
+    state.navIdx = -1;
+    $('navPos').textContent = '';
+    hideTip();
+  });
+});
+function navList() {
+  return Array.prototype.filter.call(xray.querySelectorAll('[data-k]'), function (el) {
+    for (const f of ['h', 's', 'l', 't']) if (!state.filters[f] && el.classList.contains('k-' + f)) return false;
+    return true;
+  });
+}
+function navMove(dir) {
+  const list = navList();
+  if (!list.length) { toast('Меток в показанном тексте нет', 'warn'); return; }
+  state.navIdx = state.navIdx < 0 ? (dir > 0 ? 0 : list.length - 1) : (state.navIdx + dir + list.length) % list.length;
+  const el = list[state.navIdx];
+  el.scrollIntoView({ block: 'center', inline: 'nearest' });
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+  $('navPos').textContent = (state.navIdx + 1) + ' / ' + list.length;
+  setTimeout(function () { showTip(el); }, 60);
+}
+$('navPrev').addEventListener('click', function (e) { e.stopPropagation(); navMove(-1); });
+$('navNext').addEventListener('click', function (e) { e.stopPropagation(); navMove(1); });
+
+/* ─── Отчёт ─── */
+function replLabel(r) {
+  const g = r.group;
+  if (g === 'space') return 'заменено на пробел';
+  if (g === 'linesep') return 'заменено на перенос строки';
+  if (g === 'hyphen') return 'заменено на «-»';
+  return 'заменено на ' + r.rule.repl;
+}
+function rowAction(r, o) {
+  const p = [];
+  if (r.removed) p.push('удалено: ' + fmt(r.removed));
+  if (r.replaced) p.push(replLabel(r) + ': ' + fmt(r.replaced));
+  if (r.fixed) p.push('исправлено на «' + chr(r.toCp) + '»: ' + fmt(r.fixed));
+  if (r.kept) p.push((r.group === 'dash' ? 'сохранено в числах: ' : 'сохранено в эмодзи: ') + fmt(r.kept));
+  if (r.marked) p.push((r.group === 'dash' ? dashModeLabel(o).toLowerCase() + ': ' : 'только подсветка: ') + fmt(r.marked));
+  if (r.off) p.push('оставлено, группа выключена: ' + fmt(r.off));
+  return p.join(' · ');
+}
+function sortedRows(A) {
+  return Array.from(A.rows.values()).sort(function (x, y) {
+    const d = GROUP_ORDER.indexOf(x.group) - GROUP_ORDER.indexOf(y.group);
+    return d || y.count - x.count;
+  });
+}
+function renderReport() {
+  const A = state.A;
+  state.reportDirty = false;
+  if (!A || !A.n) { report.innerHTML = '<div class="emptyr">Отчёт появится, как только будет текст.</div>'; return; }
+  const t = A.tot, s = A.st;
+  const cards = [
+    [fmt(A.n) + ' → ' + fmt(A.outLen), 'символов до и после'],
+    [fmt(t.hiddenRemoved), 'скрытых меток удалено'],
+    [fmt(t.spaces), 'пробелов и разделителей заменено'],
+    [fmt(A.opt.homoglyphs ? t.homoFixed : t.homoFound), A.opt.homoglyphs ? 'гомоглифов исправлено' : 'гомоглифов найдено']
+  ];
+  const optional = [
+    [t.emojiKept, 'символов сохранено в эмодзи'], [t.hyphens, 'хитрых дефисов заменено'], [t.quotes, 'кавычек выпрямлено'],
+    [s.dashes, 'тире и дефисов обработано'], [s.md, 'элементов Markdown убрано'], [s.collapsed, 'лишних пробелов схлопнуто'],
+    [s.trailing, 'строк без висячих пробелов'], [s.blank, 'пустых строк убрано'], [s.custom, 'замен по своим правилам'],
+    [A.unresolvedCount, 'слов со смешанным алфавитом без автоисправления']
+  ];
+  optional.forEach(function (o) { if (o[0]) cards.push([fmt(o[0]), o[1]]); });
+  let h = '<div class="rgrid">' + cards.map(function (c) { return '<div class="rc"><b>' + c[0] + '</b><span>' + esc(c[1]) + '</span></div>'; }).join('') + '</div>';
+
+  A.messages.forEach(function (m) {
+    if (m.type === 'tag') {
+      h += '<div class="alert"><h4>Найден спрятанный текст в символах тегов</h4><p>Цепочка из ' + fmt(m.len) + ' невидимых символов расшифровывается так:</p><code>' + esc(m.text) + '</code></div>';
+    } else {
+      h += '<div class="alert"><h4>Подозрительная цепочка селекторов вариантов</h4><p>' + fmt(m.len) + ' невидимых селекторов подряд. Так кодируют скрытые байты внутри эмодзи.</p><code>' +
+        (m.ok ? 'Расшифровка: ' + esc(m.text) : 'Байты: ' + esc(m.hex)) + '</code></div>';
+    }
+  });
+  if (A.unresolved.length) {
+    h += '<div class="alert warn"><h4>Проверьте вручную</h4><p>В этих словах смешаны алфавиты так, что автоисправление было бы угадыванием:</p><div class="words">' +
+      A.unresolved.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + (A.unresolvedCount > A.unresolved.length ? '<span>и ещё ' + fmt(A.unresolvedCount - A.unresolved.length) + '</span>' : '') + '</div></div>';
+  }
+  const rows = sortedRows(A);
+  h += '<div class="rh"><h3>Найденные аномалии</h3>' + (rows.length ? '<button class="btn" type="button" id="btnCopyReport"><svg class="i"><use href="#i-copy"/></svg>Скопировать отчёт</button>' : '') + '</div>';
+  if (!rows.length) {
+    h += '<div class="emptyr">Скрытых символов и аномалий не найдено. Текст чистый.</div>';
+  } else {
+    h += '<table class="stack"><thead><tr><th>Код</th><th>Метка</th><th>Название</th><th style="text-align:right">Кол-во</th><th>Действие</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        const G = GROUPS[r.group];
+        const mark = (r.group === 'quote' || r.group === 'dash') ? '<b>' + esc(chr(r.rule.from)) + '</b>' : '<span class="mk c-' + G.color + '" data-t="' + esc(r.short) + '"></span>';
+        return '<tr><td class="code" data-l="Код">' + esc(r.code) + '</td><td data-l="Метка">' + mark + '</td><td data-l="Название">' + esc(r.name) + '<small>' + esc(G.title) + '</small></td>' +
+          '<td class="num" data-l="Кол-во">' + fmt(r.count) + '</td><td data-l="Действие">' + esc(rowAction(r, A.opt)) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  report.innerHTML = h;
+  const cr = $('btnCopyReport');
+  if (cr) cr.addEventListener('click', function () { copyText(reportText(A), 'отчёт'); });
+}
+function reportText(A) {
+  const lines = ['Отчёт «Чистый текст»', 'Символов: ' + A.n + ' → ' + A.outLen, ''];
+  sortedRows(A).forEach(function (r) { lines.push(r.code + '\t' + r.short + '\t' + r.name + '\t×' + r.count + '\t' + rowAction(r, A.opt)); });
+  A.messages.forEach(function (m) { lines.push('', (m.type === 'tag' ? 'Спрятанный текст в тегах: ' : 'Цепочка селекторов: ') + (m.text || m.hex)); });
+  return lines.join('\n');
+}
+
+/* ─── Вкладки ─── */
+function setTab(name) {
+  state.tab = name;
+  document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.tab === name)); });
+  ['result', 'xray', 'report'].forEach(function (p) { $('pane-' + p).hidden = p !== name; });
+  hideTip();
+  if (name === 'xray' && state.xrayDirty) renderXray();
+  if (name === 'report' && state.reportDirty) renderReport();
+  store.set('ct-tab', name);
+}
+document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { setTab(t.dataset.tab); }); });
+
+/* ─── Уведомления ─── */
+function toast(msg, type, ms, action) {
+  const host = $('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || 'ok');
+  el.setAttribute('role', 'status');
+  const dot = document.createElement('i');
+  const span = document.createElement('span');
+  span.textContent = msg;
+  el.appendChild(dot);
+  el.appendChild(span);
+  let closed = false;
+  const close = function () { if (closed) return; closed = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 260); };
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = action.label;
+    b.addEventListener('click', function () { action.fn(); close(); });
+    el.appendChild(b);
+    el.classList.add('act');
+  }
+  host.appendChild(el);
+  while (host.children.length > 3) host.firstChild.remove();
+  setTimeout(close, ms || 2400);
+}
+
+/* ─── Буфер обмена ─── */
+async function pasteFromClipboard() {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('unsupported');
+    const text = await navigator.clipboard.readText();
+    if (!text) { toast('Буфер обмена пуст', 'warn'); return; }
+    state.fileName = '';
+    setInput(text);
+    toast('Текст вставлен из буфера');
+  } catch (e) {
+    input.focus();
+    toast('Браузер не дал прочитать буфер. Вставьте вручную: Ctrl+V, ⌘V или долгое нажатие и «Вставить»', 'warn', 5200);
+  }
+}
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('inputmode', 'none');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+async function copyText(text, what) {
+  if (!text) { toast('Нечего копировать', 'warn'); return; }
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true; }
+  } catch (e) { ok = false; }
+  if (!ok) ok = legacyCopy(text);
+  const len = Array.from(text).length;
+  if (ok) toast('Скопирован ' + what + ': ' + fmt(len) + ' ' + plural(len, 'символ', 'символа', 'символов'));
+  else toast('Не получилось скопировать. Выделите текст во вкладке «Чистый текст» вручную', 'bad', 4500);
+}
+
+/* ─── Скачивание TXT ─── */
+const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
+let downloads = null, downloadsReady = null;
+if (IN_CLAUDE) {
+  downloadsReady = Promise.resolve(window.claude.use('downloads')).then(function (ns) { downloads = ns; return ns; }).catch(function () { return null; });
+}
+function outFileName() {
+  if (state.fileName) {
+    const base = state.fileName.replace(/\.[^.]+$/, '').replace(/[^\w\u0400-\u04FF .-]+/g, '_').trim() || 'text';
+    return base + '.clean.txt';
+  }
+  const d = new Date(), p = function (x) { return String(x).padStart(2, '0'); };
+  return 'clean-text-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.txt';
+}
+async function downloadClean() {
+  const text = output.value;
+  if (!text) { toast('Нечего скачивать', 'warn'); return; }
+  const name = outFileName();
+  if (IN_CLAUDE) {
+    const ns = downloads || await Promise.race([downloadsReady, new Promise(function (r) { setTimeout(function () { r(null); }, 2500); })]);
+    if (!ns) { toast('В этом окне скачивание недоступно. Скопируйте текст или откройте файл приложения на компьютере', 'warn', 5000); return; }
+    try {
+      await ns.save({ filename: name, data: text });
+      toast('Файл «' + name + '» сохранён');
+    } catch (e) {
+      const code = e && e.code;
+      if (code === 'declined') toast('Скачивание отменено', 'warn');
+      else if (code === 'rate_limited') toast('Подождите секунду и попробуйте снова', 'warn');
+      else toast('Скачать здесь не получилось. Нажмите «Скопировать чистый текст»', 'bad', 4500);
+    }
+    return;
+  }
+  /* Без BOM: иначе в файл вернулся бы тот самый невидимый U+FEFF */
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  toast('Скачивание запущено: ' + name);
+}
+
+/* ─── Файлы: выбор и перетаскивание ─── */
+function decodeFile(buf) {
+  const b = new Uint8Array(buf);
+  if (b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return { text: new TextDecoder('utf-16le', { ignoreBOM: true }).decode(b), enc: 'UTF-16 LE' };
+  if (b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return { text: new TextDecoder('utf-16be', { ignoreBOM: true }).decode(b), enc: 'UTF-16 BE' };
+  try { return { text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(b), enc: 'UTF-8' }; }
+  catch (e) {
+    try { return { text: new TextDecoder('windows-1251').decode(b), enc: 'Windows-1251' }; }
+    catch (e2) { return { text: new TextDecoder('utf-8', { ignoreBOM: true }).decode(b), enc: 'UTF-8 с ошибками' }; }
+  }
+}
+function readFile(file) {
+  if (!file) return;
+  const okName = /\.(txt|md|markdown|text)$/i.test(file.name);
+  const okType = !file.type || /^text\//.test(file.type);
+  if (!okName && !okType) { toast('Поддерживаются текстовые файлы .txt и .md', 'warn'); return; }
+  if (file.size > 25 * 1024 * 1024) { toast('Файл больше 25 МБ, это слишком много для браузера', 'bad'); return; }
+  const reader = new FileReader();
+  reader.onload = function () {
+    const res = decodeFile(reader.result);
+    state.fileName = file.name;
+    setInput(res.text);
+    toast('Открыт «' + file.name + '»' + (res.enc !== 'UTF-8' ? ', кодировка ' + res.enc : ''), res.enc === 'UTF-8' || res.enc.indexOf('UTF-16') === 0 ? 'ok' : 'warn', 3200);
+    if (res.text.length > 500000) toast('Большой текст: обработка может занять пару секунд', 'warn', 3500);
+  };
+  reader.onerror = function () { toast('Не удалось прочитать файл', 'bad'); };
+  reader.readAsArrayBuffer(file);
+}
+$('btnFile').addEventListener('click', function () { $('fileInput').click(); });
+$('fileInput').addEventListener('change', function (e) { readFile(e.target.files[0]); e.target.value = ''; });
+{
+  let depth = 0;
+  const drop = $('drop');
+  const hasFiles = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
+  window.addEventListener('dragenter', function (e) { if (!hasFiles(e)) return; e.preventDefault(); depth++; drop.hidden = false; });
+  window.addEventListener('dragover', function (e) { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('dragleave', function (e) { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.hidden = true; });
+  window.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); depth = 0; drop.hidden = true;
+    if (e.dataTransfer.files.length) readFile(e.dataTransfer.files[0]);
+  });
+}
+
+/* ─── Тестовый пример ─── */
+function buildSample() {
+  const ZWSP = '\u200B', NBSP = '\u00A0', BOM = '\uFEFF', RLO = '\u202E', PDF = '\u202C', NNBSP = '\u202F', NBHY = '\u2011', ZWJ = '\u200D';
+  const tags = function (s) { return Array.from(s, function (c) { return String.fromCodePoint(0xE0000 + c.codePointAt(0)); }).join('') + String.fromCodePoint(0xE007F); };
+  const family = '\u{1F468}' + ZWJ + '\u{1F469}' + ZWJ + '\u{1F467}';
+  return BOM + '## Kак выбрать подрядчика' + ZWSP + ' для ремонта \u2014 короткая памятка \u{1F3E0}\n' +
+    '\n' +
+    'Сначала изучите отзывы и пopтфолио: хорошая компания' + NBSP + 'всегда показывает реальные объекты, а не стоковые фото.  \n' +
+    'Обязательно заключайте дoговор и фиксируйте смету.' + ZWSP + ZWSP + ' Цена' + NNBSP + '\u00ABпод ключ\u00BB без детальной сметы \u2013 это повод насторожиться.\n' +
+    '\n\n\n\n' +
+    'Все договорённости дублируйте по e' + NBHY + 'mail и проверяйте отзывы о компании в G\u043E\u043Egle Maps.   \n' +
+    'Чек-лист приёмки держите под рукой, а **оплату** делите на этапы.\n' +
+    'Не открывайте вложения вида \u00ABсмета_2026' + RLO + 'fdp.exe' + PDF + '\u00BB от незнакомых отправителей.\n' +
+    '\n' +
+    'Семейный бюджет ' + family + ' и  нервы \u2764\uFE0F скажут вам спасибо.' + tags('generated by ai-model v2');
+}
+
+/* ─── Ввод и кнопки ─── */
+function setInput(text) {
+  input.value = text.replace(/\r\n?/g, '\n');
+  processNow();
+}
+input.addEventListener('input', schedule);
+$('btnPaste').addEventListener('click', pasteFromClipboard);
+$('mPaste').addEventListener('click', pasteFromClipboard);
+$('btnCopy').addEventListener('click', function () { copyText(output.value, 'чистый текст'); });
+$('mCopy').addEventListener('click', function () { copyText(output.value, 'чистый текст'); });
+$('btnDownload').addEventListener('click', downloadClean);
+function loadSample() {
+  state.fileName = '';
+  setInput(buildSample());
+  setTab('xray');
+  toast('Тестовый пример загружен: метки видны в «Рентгене»', 'ok', 3200);
+  if (window.matchMedia('(max-width: 900px)').matches) $('outPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('btnSample').addEventListener('click', loadSample);
+$('mSample').addEventListener('click', loadSample);
+$('btnClear').addEventListener('click', function () {
+  const prev = input.value, prevFile = state.fileName;
+  if (!prev) { toast('Поле уже пустое', 'warn'); return; }
+  state.fileName = '';
+  setInput('');
+  input.focus();
+  toast('Всё очищено', 'ok', 5000, { label: 'Вернуть', fn: function () { state.fileName = prevFile; setInput(prev); } });
+});
+
+/* ─── Тема ─── */
+function setMode(m) {
+  document.documentElement.setAttribute('data-mode', m);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', m === 'light' ? '#f2f3f5' : '#0f1113');
+  $('themeBtn').setAttribute('aria-label', m === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему');
+  try { localStorage.setItem('ct-mode', m); } catch (e) { /* хранилище недоступно */ }
+}
+$('themeBtn').addEventListener('click', function () { setMode(document.documentElement.getAttribute('data-mode') === 'light' ? 'dark' : 'light'); });
+
+/* ─── Старт ─── */
+renderSettings();
+syncSettings();
+if (store.get('ct-settings-open', false)) { settingsEl.hidden = false; setBtn.setAttribute('aria-expanded', 'true'); }
+setMode(document.documentElement.getAttribute('data-mode') === 'light' ? 'light' : 'dark');
+const savedTab = store.get('ct-tab', 'result');
+setTab(['result', 'xray', 'report'].indexOf(savedTab) >= 0 ? savedTab : 'result');
+
+/* При обновлении опубликованной версии страница перезагружается: возвращаем введённый текст */
+const hot = window.claude && window.claude.hot;
+function start(data) {
+  if (data && typeof data.text === 'string' && data.text) { input.value = data.text; }
+  processNow();
+}
+if (hot && typeof hot.snapshot === 'function') hot.snapshot(function () { return { text: input.value.length <= 600000 ? input.value : '' }; });
+if (hot && typeof hot.ready === 'function') hot.ready(start); else start((hot && hot.data) || {});
+
+}
+</script>
+</body>
+</html>
